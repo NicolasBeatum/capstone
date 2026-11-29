@@ -30,51 +30,54 @@ export function EventListCard({ event, saved, canSave, busy, onOpen, onToggleSav
   const time = sameDay ? `${eventTime(event.startsAt)} – ${eventTime(event.endsAt)}` : eventIntervalLabel(event);
   const showBookmark = saved || canSave;
 
+  // El marcador es hermano de la tarjeta, no hijo: en web no se puede anidar un <button> en otro.
   return (
-    <ScalePress
-      onPress={onOpen}
-      accessibilityRole="button"
-      accessibilityLabel={`Ver detalles de ${event.title}`}
-    >
-      <GlassCard style={styles.card}>
-        <View style={[styles.dateTile, { backgroundColor: palette.soft }]}>
-          <Text style={[styles.tileWeekday, { color: palette.strong }]}>{parts.weekday}</Text>
-          <Text style={[styles.tileDay, { color: palette.strong }]}>{parts.day}</Text>
-          <Text style={[styles.tileMonth, { color: palette.strong }]}>{parts.month}</Text>
-        </View>
-        <View style={styles.body}>
-          <View style={styles.tagRow}>
-            {event.type ? (
-              <View style={[styles.typePill, { backgroundColor: palette.soft }]}>
-                <Text style={[styles.typeText, { color: palette.strong }]}>{event.type.name.toUpperCase()}</Text>
-              </View>
-            ) : null}
-            <Text style={styles.registration}>{event.requiresRegistration ? 'Con inscripción' : 'Sin inscripción'}</Text>
+    <View>
+      <ScalePress
+        onPress={onOpen}
+        accessibilityRole="button"
+        accessibilityLabel={`Ver detalles de ${event.title}`}
+      >
+        <GlassCard style={styles.card}>
+          <View style={[styles.dateTile, { backgroundColor: palette.soft }]}>
+            <Text style={[styles.tileWeekday, { color: palette.strong }]}>{parts.weekday}</Text>
+            <Text style={[styles.tileDay, { color: palette.strong }]}>{parts.day}</Text>
+            <Text style={[styles.tileMonth, { color: palette.strong }]}>{parts.month}</Text>
           </View>
-          <Text style={styles.title} numberOfLines={2}>{event.title}</Text>
-          <View style={styles.metaRow}>
-            <ClockIcon size={14} color="#596273" />
-            <Text style={styles.meta}>{time}</Text>
+          <View style={styles.body}>
+            <View style={styles.tagRow}>
+              {event.type ? (
+                <View style={[styles.typePill, { backgroundColor: palette.soft }]}>
+                  <Text style={[styles.typeText, { color: palette.strong }]}>{event.type.name.toUpperCase()}</Text>
+                </View>
+              ) : null}
+              <Text style={styles.registration}>{event.requiresRegistration ? 'Con inscripción' : 'Sin inscripción'}</Text>
+            </View>
+            <Text style={styles.title} numberOfLines={2}>{event.title}</Text>
+            <View style={styles.metaRow}>
+              <ClockIcon size={14} color="#596273" />
+              <Text style={styles.meta}>{time}</Text>
+            </View>
+            <View style={styles.metaRow}>
+              <PinIcon size={14} color="#596273" />
+              <Text style={styles.meta} numberOfLines={1}>{event.location}</Text>
+            </View>
           </View>
-          <View style={styles.metaRow}>
-            <PinIcon size={14} color="#596273" />
-            <Text style={styles.meta} numberOfLines={1}>{event.location}</Text>
-          </View>
-        </View>
-        {showBookmark ? (
-          <ScalePress
-            style={[styles.bookmark, saved && styles.bookmarkSaved, busy && styles.disabled]}
-            onPress={onToggleSave}
-            disabled={busy}
-            accessibilityRole="button"
-            accessibilityLabel={saved ? `Quitar ${event.title} de mi agenda` : `Guardar ${event.title} en mi agenda`}
-            accessibilityState={{ selected: saved, disabled: busy }}
-          >
-            <BookmarkIcon size={19} color="#1a2b44" filled={saved} />
-          </ScalePress>
-        ) : null}
-      </GlassCard>
-    </ScalePress>
+        </GlassCard>
+      </ScalePress>
+      {showBookmark ? (
+        <ScalePress
+          style={[styles.bookmark, saved && styles.bookmarkSaved, busy && styles.disabled]}
+          onPress={onToggleSave}
+          disabled={busy}
+          accessibilityRole="button"
+          accessibilityLabel={saved ? `Quitar ${event.title} de mi agenda` : `Guardar ${event.title} en mi agenda`}
+          accessibilityState={{ selected: saved, disabled: busy }}
+        >
+          <BookmarkIcon size={19} color="#1a2b44" filled={saved} />
+        </ScalePress>
+      ) : null}
+    </View>
   );
 }
 
