@@ -11,23 +11,16 @@ test('la guía tiene pasos con ids únicos y termina con el cierre', () => {
   assert.equal(BREATHING_GUIDE_STEPS.at(-1).id, 'cierre');
 });
 
-test('el paso «Sonido opcional» va antes del cierre, sin elemento destacado, y explica el soplo y el latido', () => {
+test('el paso «Sonido opcional» va antes del cierre, sin elemento destacado, y explica la campanita, el soplo y los latidos', () => {
   const index = BREATHING_GUIDE_STEPS.findIndex((s) => s.id === 'sonido');
   assert.equal(index, BREATHING_GUIDE_STEPS.length - 2, 'va justo antes del cierre');
   const sound = step('sonido');
   assert.equal(sound.title, 'Sonido opcional');
   assert.equal(sound.kind, 'info');
   assert.equal(sound.target, null);
-  assert.match(sound.body, /soplo/i);
-  assert.match(sound.body, /latido cada segundo/i);
+  assert.match(sound.body, /campanita/i);
+  assert.match(sound.body, /latidos/i);
   assert.match(sound.body, /apagarlo/i);
-});
-
-test('el texto de la guía ya no describe tonos que suben y bajan', () => {
-  for (const s of BREATHING_GUIDE_STEPS) {
-    assert.doesNotMatch(s.body, /\btono\b/i, `${s.id} menciona un tono`);
-    assert.doesNotMatch(s.body, /campanilla/i, `${s.id} menciona una campanilla`);
-  }
 });
 
 test('los pasos de las fases siguen señalando el círculo', () => {

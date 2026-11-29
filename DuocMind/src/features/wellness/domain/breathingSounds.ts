@@ -2,8 +2,8 @@ import type { BreathMoment } from './breathing478.ts';
 
 /*
  * Qué sonido corresponde a cada cambio de la respiración 4-7-8. Lógica pura: no sabe de audio ni de React.
- * Hay un sonido por fase; el soplo y los latidos de cada segundo ya vienen dentro del archivo (spec 024, v0.2.0),
- * así que no hay sonidos de inicio, de cambio de ciclo ni de final.
+ * Hay un archivo por fase que suena entero al empezar la fase: campanita de cambio, y después soplo (inhale y exhale)
+ * o latidos (hold). No hay sonidos de inicio, de cambio de ciclo ni de final.
  */
 
 export type BreathSoundId = 'inhale' | 'hold' | 'exhale';

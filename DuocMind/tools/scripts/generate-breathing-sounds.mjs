@@ -1,17 +1,15 @@
 /*
- * Genera los sonidos de la respiración 4-7-8 (spec 024, v0.2.0) con síntesis propia; no usa material de terceros.
+ * Genera los sonidos de la respiración 4-7-8 con síntesis propia; no usa material de terceros.
  * Salida: WAV mono, PCM de 16 bits, 22 050 Hz, en assets/sounds/breathing/ (o en la carpeta del primer argumento).
  *
  *   node tools/scripts/generate-breathing-sounds.mjs [carpeta-de-salida]
  *
- * Son tres archivos, uno por fase (inhale 4 s, hold 7 s, exhale 8 s). Cada uno lleva dentro un latido con eco por
- * segundo, así que no hace falta un temporizador por segundo en la app. Inhale y exhale suman un soplo de aire suave;
- * hold solo tiene latidos. El carácter es el de la muestra «05 — latido con eco más grave, con respiro liso» que el
- * equipo aprobó escuchando (tools/.local/generate-sound-samples-3.mjs, no versionado).
- *
- * Es determinista: el ruido sale de un generador con semilla fija, así que ejecutarlo dos veces produce los mismos
- * bytes. Los valores de partida (frecuencias, duraciones, niveles) están en las constantes de abajo; se ajustan
- * escuchando el resultado y se regenera.
+ * Tres archivos, uno por fase, y todos empiezan con una campanita suave que avisa el cambio de fase:
+ *   inhale (4 s): soplo de aire que va creciendo.
+ *   hold   (7 s): un latido cada segundo, durante toda la pausa.
+ *   exhale (8 s): soplo de aire que se va apagando hasta el final.
+ * La campanita es una nota de un acorde de do mayor (inhale mi, hold sol, exhale do), así que las tres son armónicas.
+ * Es determinista: el ruido sale de un generador con semilla fija, así que ejecutarlo dos veces produce los mismos bytes.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -27,20 +25,23 @@ export const SOUND_NAMES = ['inhale', 'hold', 'exhale'];
 // ── Valores de partida ────────────────────────────────────────────────────
 const PHASE_SECONDS = { inhale: 4, hold: 7, exhale: 8 };
 
-/*
- * Latido. Si en un teléfono real el latido no se distingue (los altavoces pequeños casi no reproducen graves),
- * la decisión 14 de la spec manda usar 88 → 62 Hz: basta cambiar estas dos frecuencias y regenerar.
- */
 const BEAT_START_HZ = 72;
 const BEAT_END_HZ = 52;
 const BEAT_PEAK = 0.3;
-const BEAT_ACCENT = { inhale: 1.4, hold: 1.2, exhale: 1.4 }; // el primer latido de cada fase suena algo más marcado
-const BREATH_PEAK = 0.15; // el soplo queda unos 8 dB por debajo del latido
-
-const FIRST_BEAT_ATTACK_SECONDS = 0.05; // RF-004.4: entrada gradual de al menos 50 ms; los demás latidos atacan en 24 ms
+const BREATH_PEAK = 0.15;
 const BEAT_ATTACK_SECONDS = 0.024;
-const FADE_OUT_SECONDS = 0.15; // apaga la cola del último latido, que no cabe entera en el archivo
+const HOLD_FIRST_BEAT_SECONDS = 0.7; // el primer latido espera a que termine de sonar el ataque de la campanita
+const FADE_OUT_SECONDS = 0.15;
 const MAX_PEAK = 0.5; // −6 dBFS; un mismo factor para los tres archivos conserva el equilibrio entre ellos
+
+// Campanita de cambio de fase: tono suave de cuenco, de ataque lento y cola larga.
+const CHIME_HZ = { inhale: 329.63, hold: 392, exhale: 261.63 }; // mi, sol, do
+const CHIME_SECONDS = 1.8;
+const CHIME_ATTACK_SECONDS = 0.15;
+const CHIME_DECAY_SECONDS = 0.55;
+const CHIME_FADE_OUT_SECONDS = 0.4;
+const CHIME_SHIMMER_HZ = 1.2;
+const CHIME_PEAK = 0.17;
 
 // ── Utilidades ────────────────────────────────────────────────────────────
 function createRandom(seed) {
@@ -151,6 +152,26 @@ const exhaleBreath = () =>
     BREATH_PEAK,
   );
 
+// ── Campanita ─────────────────────────────────────────────────────────────
+function chime(hz) {
+  const out = buffer(CHIME_SECONDS);
+  let peak = 0;
+  for (let i = 0; i < out.length; i++) {
+    const t = i / SR;
+    const envelope =
+      smooth(t / CHIME_ATTACK_SECONDS) *
+      Math.exp(-t / CHIME_DECAY_SECONDS) *
+      smooth((CHIME_SECONDS - t) / CHIME_FADE_OUT_SECONDS);
+    const voice =
+      Math.sin(TWO_PI * hz * t) +
+      0.6 * Math.sin(TWO_PI * (hz + CHIME_SHIMMER_HZ) * t) +
+      0.1 * Math.sin(TWO_PI * 2 * hz * t);
+    out[i] = envelope * voice;
+    peak = Math.max(peak, Math.abs(out[i]));
+  }
+  return scaleTo(out, CHIME_PEAK);
+}
+
 // ── Latido con eco ────────────────────────────────────────────────────────
 /** Golpe grave y redondo: un seno que baja de tono más un armónico (×2) para que se oiga en altavoces pequeños. */
 function thump(attackSeconds) {
@@ -175,36 +196,36 @@ function echoBeat(attackSeconds) {
   return out;
 }
 
-/**
- * Pone un latido por segundo entero. El primero es más marcado y ataca más lento (50 ms): así el archivo entra de
- * forma gradual sin apagar su énfasis. Lo que pase del final lo apaga la salida del archivo.
- */
-function withBeats(base, phase) {
-  const out = Float64Array.from(base);
-  const first = echoBeat(FIRST_BEAT_ATTACK_SECONDS);
+/** Un latido con eco por segundo durante toda la pausa, a partir de `HOLD_FIRST_BEAT_SECONDS`. */
+function holdBeats() {
+  const out = buffer(PHASE_SECONDS.hold);
   const beat = echoBeat(BEAT_ATTACK_SECONDS);
-  const seconds = PHASE_SECONDS[phase];
-  for (let k = 0; k < seconds; k++) addAt(out, k === 0 ? first : beat, k, k === 0 ? BEAT_ACCENT[phase] : 1);
+  for (let k = 0; HOLD_FIRST_BEAT_SECONDS + k < PHASE_SECONDS.hold; k++) addAt(out, beat, HOLD_FIRST_BEAT_SECONDS + k);
   return out;
 }
 
-/** Salida gradual, para que ningún archivo termine con un chasquido (la cola del último latido no cabe entera). */
+/** Salida gradual, para que ningún archivo termine con un chasquido. */
 function fadeOut(samples) {
   const out = Float64Array.from(samples);
   for (let i = 0; i < out.length; i++) out[i] *= smooth((out.length - 1 - i) / SR / FADE_OUT_SECONDS);
   return out;
 }
 
+const withChime = (base, phase) => {
+  const out = Float64Array.from(base);
+  addAt(out, chime(CHIME_HZ[phase]), 0);
+  return fadeOut(out);
+};
+
 const RENDERERS = {
-  inhale: () => fadeOut(withBeats(inhaleBreath(), 'inhale')),
-  hold: () => fadeOut(withBeats(buffer(PHASE_SECONDS.hold), 'hold')),
-  exhale: () => fadeOut(withBeats(exhaleBreath(), 'exhale')),
+  inhale: () => withChime(inhaleBreath(), 'inhale'),
+  hold: () => withChime(holdBeats(), 'hold'),
+  exhale: () => withChime(exhaleBreath(), 'exhale'),
 };
 
 /** Muestras de los tres sonidos, por nombre. Pura: no escribe nada en disco. */
 export function renderSounds() {
   const floats = Object.fromEntries(SOUND_NAMES.map((name) => [name, RENDERERS[name]()]));
-  // Un solo factor para los tres: el pico mayor queda en −6 dBFS como máximo y se conserva el equilibrio entre archivos.
   const loudest = Math.max(...SOUND_NAMES.map((name) => peakOf(floats[name])));
   const gain = loudest > MAX_PEAK ? MAX_PEAK / loudest : 1;
   return Object.fromEntries(

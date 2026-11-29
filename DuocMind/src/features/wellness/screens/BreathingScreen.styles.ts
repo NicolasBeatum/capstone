@@ -62,6 +62,7 @@ export const styles = StyleSheet.create({
   buttonTextPrimary: { color: yellow },
 
   /* ── Burbuja ? de la guía ── */
+  soundAnchor: { position: 'absolute', right: 18 },
   helpAnchor: { position: 'absolute', right: 18, bottom: 4 },
   helpBubble: {
     width: 44,

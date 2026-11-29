@@ -158,8 +158,6 @@ export default function BreathingScreen() {
                 {moment ? `Ciclo ${moment.cycle} de ${BREATH_CYCLES}` : `${BREATH_CYCLES} ciclos · inhala, aguanta y exhala`}
               </Text>
 
-              <SoundToggle enabled={soundEnabled} onChange={setSoundEnabled} />
-
               {status === 'running' ? (
                 <ActionButton label="Detener" onPress={() => setStatus('idle')} />
               ) : (
@@ -168,6 +166,11 @@ export default function BreathingScreen() {
             </View>
           </Reveal>
         </ScrollView>
+
+        {/* Bocina universal: esquina superior derecha, alineada con el botón de volver */}
+        <View style={[styles.soundAnchor, { top: Math.max(24, insets.top + 12) }]} pointerEvents="box-none">
+          <SoundToggle enabled={soundEnabled} onChange={setSoundEnabled} />
+        </View>
 
         {/* Burbuja ? para volver a ver la guía */}
         <View style={styles.helpAnchor} pointerEvents="box-none">

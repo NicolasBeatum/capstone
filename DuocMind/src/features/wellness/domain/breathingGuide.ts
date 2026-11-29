@@ -40,7 +40,7 @@ export const BREATHING_GUIDE_STEPS: readonly TutorialStep[] = [
   {
     id: 'sonido',
     title: 'Sonido opcional',
-    body: 'Con el sonido encendido oirás un soplo suave de aire al inhalar y al exhalar, y un latido cada segundo que te ayuda a contar. Puedes apagarlo con el interruptor de sonido.',
+    body: 'Con el sonido encendido oirás una campanita suave cada vez que cambia la fase, un soplo de aire al inhalar, latidos constantes mientras aguantas y una exhalación larga de 8 segundos. Puedes apagarlo con la bocina de la esquina superior derecha.',
     kind: 'info',
     target: null,
   },

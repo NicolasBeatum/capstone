@@ -502,3 +502,26 @@ export function CloseIcon({ size = 16, color = '#1a2b44' }: IconProps) {
     </Svg>
   );
 }
+
+/** Bocina: con ondas cuando el sonido está activo, tachada cuando está apagado. */
+export function SpeakerIcon({ size = 22, color = '#1a2b44', muted = false }: IconProps & { muted?: boolean }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M4 9.5 h3.5 L12 5.5 v13 L7.5 14.5 H4 z"
+        stroke={color}
+        strokeWidth={STROKE}
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      {muted ? (
+        <Path d="M16 9.5 l5 5 M21 9.5 l-5 5" stroke={color} strokeWidth={STROKE} strokeLinecap="round" />
+      ) : (
+        <>
+          <Path d="M15.5 9.5 q2 2.5 0 5" stroke={color} strokeWidth={STROKE} strokeLinecap="round" />
+          <Path d="M18.5 7 q4 5 0 10" stroke={color} strokeWidth={STROKE} strokeLinecap="round" />
+        </>
+      )}
+    </Svg>
+  );
+}
