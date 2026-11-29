@@ -2,9 +2,10 @@
 
 | Campo | Valor |
 | --- | --- |
-| Versión | 0.1.0 |
-| Estado | BORRADOR |
-| Spec | `spec.md` 0.1.0 |
+| Versión | 0.3.1 |
+| Estado | APROBADO — regularización posterior al código |
+| Fecha | 2026-11-29 |
+| Spec | `spec.md` 0.3.1 |
 
 ## Diseño
 
@@ -23,10 +24,22 @@
 - `shared/components/ConsentInfoModal.tsx`, usado por `RegisterScreen` (vía
   `ConsentCheckbox.onInfo`) y `SettingsScreen`.
 
+- Carrera del registro: viaja en los metadatos de Auth y un disparador la asigna al
+  crear el perfil (migración `20261115130000`).
+- Último test: `emotional-checkin/application/lastStressTest.ts` y su almacenamiento
+  local.
+- Borrado programado: `shared/deletion/`, `useScheduledDeletion`,
+  `ConfirmDeletionModal`, `AccountDeletionScreen` (ruta `/account-deletion`) y la
+  migración `20261115140000` (solicitudes, RPC, cron y RLS). Se retira la Edge Function
+  `delete-account`.
+- Documento de privacidad 1.1 en `docs/` y `assets/`.
+
 ## Seguridad y privacidad
 
 No se registra el estado de consentimiento ni datos emocionales. La decisión se toma en el
-dispositivo; el servidor sigue aplicando su propio filtro en el dashboard (spec 016).
+dispositivo y el servidor la exige con RLS en `registro_emocional` y `aplicacion_test`
+(migración `20261115120000`), además del filtro del dashboard (spec 016). El borrado
+programado es destructivo: se puede cancelar dentro del plazo y lo ejecuta el servidor.
 
 ## Riesgos
 
@@ -41,9 +54,30 @@ dispositivo; el servidor sigue aplicando su propio filtro en el dashboard (spec 
 
 ## Pruebas
 
-`tests/checkinHistory.test.mjs` y `tests/consentSettings.test.mjs`; typecheck; recorrido
+`checkinHistory`, `consentSettings`, `localCheckinStore`, `checkinWebStorage`,
+`authentication`, `lastStressTest`, `scheduledDeletion` y `localDeletionSchedule`
+(`tests/*.test.mjs`); typecheck; pruebas SQL y de backend en Supabase local; recorrido
 web y Android pendientes.
 
 ## Reversión
 
-Revertir el commit y, si ya se aplicó, una migración que restaure el `with check` anterior de las dos políticas.
+Revertir el commit `ef8d2b0`. Si las migraciones ya se aplicaron, crear migraciones
+nuevas que restauren las políticas anteriores y retiren el disparador de carrera, las
+solicitudes de eliminación y su tarea cron, y volver a desplegar `delete-account`. Los
+datos ya borrados por una solicitud vencida no se recuperan revirtiendo.
+
+## Excepción histórica acotada
+
+La constitución (principio III) exige aprobar spec, plan y tareas antes de implementar y
+no admite justificar después una implementación sin una excepción registrada.
+
+| Campo | Valor |
+| --- | --- |
+| Autorización | Solicitud explícita del usuario el 2026-11-29 de regularizar esta spec |
+| Alcance | Solo describir y verificar el commit `ef8d2b0` (2026-11-15) |
+| Responsable | Hans Mancilla, quien solicita la regularización |
+| Riesgo | Confundir la documentación posterior con una aprobación previa; el cambio toca consentimiento, RLS y borrado de datos |
+| Mitigación | Fechar la aprobación después del commit, dejar abierta T012 y no autorizar migraciones en producción |
+| Expiración | 2026-11-29, al completar esta regularización; no se extiende a otros commits ni specs |
+
+Esta excepción no relaja privacidad, consentimiento ni aislamiento.

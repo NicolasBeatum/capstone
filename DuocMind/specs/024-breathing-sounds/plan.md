@@ -2,13 +2,16 @@
 
 | Campo | Valor |
 | --- | --- |
-| Versión | 0.2.0 |
-| Estado | APROBADO (reemplaza a la 0.1.0) |
-| Fecha | 2026-11-27 |
-| Spec | `spec.md` 0.2.0, APROBADA el 2026-11-27 |
+| Versión | 0.3.0 |
+| Estado | APROBADO — regularización posterior al código (ver §11) |
+| Fecha | 2026-11-29 |
+| Spec | `spec.md` 0.3.0 |
 | Constitución | 2.0.0 |
 | Rama | `feature/sonidos-respiracion`, creada localmente desde `dev` (222fd29); sin commits |
 | Aprobación del plan | Confirmada explícitamente por el usuario el 2026-11-27 para la 0.2.0 (la 0.1.0 fue aprobada el 2026-11-26) |
+
+> **0.3.0:** las secciones 1 a 10 describen el plan 0.2.0. Donde contradigan a §11,
+> prevalece §11.
 
 ## 1. Decisiones y límites
 
@@ -427,3 +430,50 @@ Sin tareas nuevas: se reabren y ajustan las existentes y se ejecutan en este ord
   posible.
 - **0.2.0 (aprobación) — 2026-11-27:** aprobado por el usuario, con la indicación de no agregar tareas
   nuevas sino ajustar las existentes de `tasks.md`.
+
+## 11. Regularización 0.3.0 (2026-11-29)
+
+### Cambios técnicos del commit `1089ba0`
+
+| Parte | Cambio |
+| --- | --- |
+| `generate-breathing-sounds.mjs` y los tres `.wav` | Nueva función `chime` (mi, sol, do) al inicio de cada archivo; `holdBeats` pone latidos solo en la pausa, desde 0,7 s; se quitan los acentos y los latidos de inhalación y exhalación |
+| `SoundToggle.tsx` | Botón redondo de 44 px con `ScalePress` y `SpeakerIcon`; conserva rol, etiqueta y estado |
+| `shared/components/Icons.tsx` | Nuevo `SpeakerIcon` |
+| `BreathingScreen.tsx` y su estilo | La bocina pasa a la esquina superior derecha |
+| `breathingGuide.ts` | Nuevo texto del paso «Sonido opcional» |
+| `breathingSounds.ts` | Solo el comentario; la lógica no cambia |
+| `breathingSoundFiles.test.mjs`, `breathingGuide.test.mjs` | Pruebas adaptadas al nuevo diseño |
+
+El controlador, el reproductor, el hook, la preferencia, las dependencias y
+`breathing478.ts` no cambian.
+
+### Verificación y riesgos
+
+- CA-005: las pruebas ya no miden el peso total ni el nivel RMS entre archivos; se
+  comprueban por medición y se anotan en `verification.md`.
+- La bocina no muestra texto de estado: comprobar en Android, con TalkBack, que se
+  entiende y se anuncia (CA-001, CA-009).
+- El recorrido web de T009 se hizo con el diseño 0.2.0 y debe repetirse.
+- Escuchar campanita, soplo y latidos en un teléfono (CA-011).
+
+### Reversión
+
+`git revert 1089ba0` restaura el diseño 0.2.0; después hay que volver a esa versión de
+estos documentos. No hay cambios de backend ni de dependencias.
+
+### Excepción histórica acotada
+
+La constitución (principio III) exige aprobar spec, plan y tareas antes de implementar y
+no admite justificar después una implementación sin una excepción registrada.
+
+| Campo | Valor |
+| --- | --- |
+| Autorización | Solicitud explícita del usuario el 2026-11-29 de regularizar esta spec |
+| Alcance | Solo describir y verificar el commit `1089ba0` |
+| Responsable | Hans Mancilla, autor del commit |
+| Riesgo | Confundir la documentación posterior con una aprobación previa |
+| Mitigación | Fechar la aprobación después del commit, declarar la secuencia real y dejar abierta toda verificación no ejecutada |
+| Expiración | 2026-11-29, al completar esta regularización; no se extiende a otros commits ni specs |
+
+No debilita privacidad, consentimiento ni aislamiento: el cambio es de sonido e interfaz.

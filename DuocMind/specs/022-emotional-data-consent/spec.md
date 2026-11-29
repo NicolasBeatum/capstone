@@ -2,12 +2,13 @@
 
 | Campo | Valor |
 | --- | --- |
-| Versión | 0.3.0 |
-| Estado | BORRADOR |
+| Versión | 0.3.1 |
+| Estado | APROBADA — regularización posterior al código (ver `plan.md`, excepción histórica) |
 | Fecha | 2026-11-15 |
 | Incremento | 022-emotional-data-consent |
 | Plataformas | Android y previsualización web |
-| Aprobación | Alcance pedido por el usuario el 2026-11-15 («que sin consentimiento no se suba nada» y una explicación por consentimiento además del PDF). Documento pendiente de revisión. |
+| Aprobación | Alcance pedido por el usuario el 2026-11-15 («que sin consentimiento no se suba nada» y una explicación por consentimiento además del PDF). El documento seguía en borrador cuando se integró el commit `ef8d2b0`; se aprueba el 2026-11-29 como regularización |
+| Constitución | 2.0.0 |
 
 ## 1. Problema y resultado esperado
 

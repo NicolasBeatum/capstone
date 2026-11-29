@@ -2,10 +2,11 @@
 
 | Campo | Valor |
 | --- | --- |
-| Versión | 0.1.0 |
-| Estado | BORRADOR |
-| Spec | `spec.md` 0.1.0 |
-| Plan | `plan.md` 0.1.0 |
+| Versión | 0.3.1 |
+| Estado | APROBADAS — regularización posterior al código (ver `plan.md`) |
+| Fecha | 2026-11-29 |
+| Spec | `spec.md` 0.3.1 |
+| Plan | `plan.md` 0.3.1 |
 
 ## Tareas
 

@@ -2,11 +2,11 @@
 
 | Campo | Valor |
 | --- | --- |
-| Versión | 0.2.0 |
-| Estado | APROBADAS |
-| Fecha | 2026-11-27 |
-| Spec | `spec.md` 0.2.0, APROBADA |
-| Plan | `plan.md` 0.2.0, APROBADO |
+| Versión | 0.3.0 |
+| Estado | APROBADAS — regularización posterior al código (`plan.md` §11) |
+| Fecha | 2026-11-29 |
+| Spec | `spec.md` 0.3.0 |
+| Plan | `plan.md` 0.3.0 |
 | Constitución | 2.0.0 |
 | Rama | `feature/sonidos-respiracion`, creada desde `dev` (222fd29) |
 | Aprobación de tareas | Confirmada explícitamente por el usuario el 2026-11-27 para la 0.2.0 (la 0.1.0 fue aprobada el 2026-11-26). Por indicación del usuario no se agregan tareas: se reabren y ajustan las existentes |
@@ -30,6 +30,14 @@ esquema ni datos reales. La única dependencia nueva autorizada es `expo-audio`
 inicio ni el panel administrativo. Las descargas grandes (imagen de compilación de
 Android, SDK) y los cambios de configuración del emulador se confirman con la
 persona responsable antes de ejecutarlos.
+
+## Cambios de la 0.3.0
+
+Las descripciones de T001 a T008 conservan lo ejecutado para la 0.2.0. El commit
+`1089ba0` modificó después el resultado de T005 y T008 (ver T012). T009 se reabre
+porque su recorrido se hizo con el diseño anterior. En T010, donde dice «ninguna
+campanilla» e «interruptor», se comprueba según la spec 0.3.0: campanita en cada cambio
+de fase, latidos solo en la pausa y botón de bocina.
 
 ## Preparación
 
@@ -57,11 +65,15 @@ persona responsable antes de ejecutarlos.
 
 ## Verificación
 
-- [x] T009 *(rehecha para la v0.2.0: se repite con el sonido nuevo)* Recorrido web de la respiración con la previsualización (`npm run web`), sin backend: abrir `/wellness/breathing`; el interruptor aparece encendido; no suena nada al abrir ni al ver la guía; con «Comenzar» suena la secuencia nueva (inhalación, pausa y exhalación, cada una con su latido por segundo, y ninguna campanilla); apagar el interruptor y reabrir la pantalla lo deja apagado; con el sonido apagado no suena nada; la guía muestra el paso con el texto nuevo; revisar las solicitudes de red y la consola (ninguna por el sonido ni mensajes de error); Pomodoro y el resto de Bienestar siguen igual. Registrar cada punto con su resultado real. **Verificación:** los puntos anteriores quedan en `verification.md` con resultado y limitaciones (la web no sustituye la prueba nativa). **RF-001, RF-002, RF-008.** **CA-001, CA-002, CA-003, CA-010, CA-012.**
+- [ ] T009 *(rehecha para la v0.2.0: se repite con el sonido nuevo)* Recorrido web de la respiración con la previsualización (`npm run web`), sin backend: abrir `/wellness/breathing`; el interruptor aparece encendido; no suena nada al abrir ni al ver la guía; con «Comenzar» suena la secuencia nueva (inhalación, pausa y exhalación, cada una con su latido por segundo, y ninguna campanilla); apagar el interruptor y reabrir la pantalla lo deja apagado; con el sonido apagado no suena nada; la guía muestra el paso con el texto nuevo; revisar las solicitudes de red y la consola (ninguna por el sonido ni mensajes de error); Pomodoro y el resto de Bienestar siguen igual. Registrar cada punto con su resultado real. **Verificación:** los puntos anteriores quedan en `verification.md` con resultado y limitaciones (la web no sustituye la prueba nativa). **RF-001, RF-002, RF-008.** **CA-001, CA-002, CA-003, CA-010, CA-012.**
 
 - [ ] T010 Recorrido en Android con la aplicación compilada, en un teléfono físico o un emulador con audio habilitado, con tomas de pantalla donde corresponda: los tres sonidos (inhalación, pausa y exhalación, con sus latidos) se oyen en el orden de la tabla de §3 de la spec y no suena ninguna campanilla; «Detener», salir de la pantalla, pasar a segundo plano y el fin silencian en menos de 200 ms y «Repetir» no superpone sonidos; el interruptor persiste al cerrar y abrir la aplicación; un fallo de audio simulado no rompe la sesión; con movimiento reducido y con TalkBack, la fase se sigue anunciando por texto y el sonido no depende del movimiento reducido; la mezcla con música ya sonando; medición del retraso de JavaScript entre el cambio de fase y `play()` (el retraso nativo se declara como limitación, riesgo R8); **escucha del conjunto por la persona responsable (CA-011), con el altavoz y con audífonos, y decisión de aplicar o no la alternativa de la decisión 14 (latido de 88 a 62 Hz)**, con los ajustes de parámetros y regeneración que pida, anotando cada iteración; Pomodoro y el resto de Bienestar sin cambios. Anotar el tamaño del APK antes y después (riesgo R10). **Verificación:** cada punto con su resultado real en `verification.md`; lo que no se pueda ejecutar queda como pendiente. **RF-001 a RF-008.** **CA-001 a CA-012.**
 
 - [ ] T011 Cierre: completar `verification.md` con el resultado por criterio CA-001 a CA-012, las limitaciones, los pendientes y el estado de la spec; ejecutar `npm run typecheck` y `npm test` finales; revisar que `git status` solo muestre archivos del incremento y que `package.json`/`package-lock.json` solo agreguen `expo-audio` (y los cambios de permisos de `app.json`, si hubo). **Verificación:** `verification.md` completo con resultados reales y sin pruebas marcadas como ejecutadas cuando no lo fueron. **RF-001 a RF-008.** **CA-001 a CA-012.**
+
+## Regularización
+
+- [x] T012 *(registrada después del código, commit `1089ba0`)* Campanita por fase, latidos solo en la pausa, botón de bocina, texto de la guía y pruebas adaptadas. **Verificación:** `npm run typecheck`, `npm test` y medición de los archivos, el 2026-11-29. **RF-001, RF-003, RF-004.** **CA-005, CA-012.**
 
 ## Trazabilidad
 
@@ -78,12 +90,10 @@ persona responsable antes de ejecutarlos.
 | T009 | RF-001, RF-002, RF-008 | CA-001, CA-002, CA-003, CA-010, CA-012 |
 | T010 | RF-001 a RF-008 | CA-001 a CA-012 |
 | T011 | RF-001 a RF-008 | CA-001 a CA-012 |
+| T012 | RF-001, RF-003, RF-004 | CA-005, CA-012 |
 
 ## Estado de la entrega
 
-Tareas 0.1.0 aprobadas el 2026-11-26; la versión 0.2.0 fue aprobada el 2026-11-27. Se conservan como
-completas T001 y T004 (resultados en `verification.md`). T006 sigue parcial (instalación y nombres
-de la API; manifiesto, compilación y prueba de mezcla pendientes). T002, T003, T005, T007, T008 y T009 ya fueron rehechas por el cambio de diseño sonoro de la spec 0.2.0;
-sus resultados anteriores, que corresponden a la 0.1.x, quedan en `verification.md` como historial. T010 y T011 pendientes. La rama
-`feature/sonidos-respiracion` no tiene commits. La spec 024 no puede cerrarse hasta completar T010,
-incluida la escucha de CA-011.
+Al 2026-11-29: completas T001 a T005, T007, T008 y T012. T006 sigue parcial
+(compilación, sonido en Android y mezcla con música). T009 reabierta; T010 y T011
+pendientes. La spec 024 no puede cerrarse sin T010, incluida la escucha de CA-011.

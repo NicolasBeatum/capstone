@@ -775,3 +775,19 @@ manifiesto fusionado final de una compilación con Gradle: esa revisión se repi
 No se probó que, sin `enableBackgroundPlayback`, los sonidos sigan reproduciéndose en Android; la app solo suena con la
 pantalla abierta y se silencia al pasar a segundo plano (RF-006), pero se confirma en T010. El `app.json` solo se
 modificó en esa línea; las dependencias no cambiaron.
+
+## T012 — Regularización del commit `1089ba0` (2026-11-29)
+
+Verificación ejecutada **después** del commit, sobre `dev` en `1089ba0`, con Node
+v24.20.0 y npm 11.19.0.
+
+| Comprobación | Resultado |
+| --- | --- |
+| `npm run typecheck` | Sin errores |
+| `npm test` | 533 pruebas, 533 correctas, 0 fallos |
+| Peso de los tres archivos | 838 032 bytes (≤ 1,5 MB) |
+| Pico | inhale −15,1; hold −9,3; exhale −13,0 dBFS (≤ −6) |
+| Nivel RMS | inhale −28,2; hold −25,9; exhale −31,1 dBFS (diferencia máxima 5,3 dB) |
+
+**No ejecutado:** recorrido web con el diseño nuevo (T009), compilación y recorrido
+Android (T006, T010) y escucha en teléfono (CA-011).

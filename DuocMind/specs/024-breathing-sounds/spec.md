@@ -2,13 +2,13 @@
 
 | Campo | Valor |
 | --- | --- |
-| Versión | 0.2.0 |
-| Estado | APROBADA (reemplaza a la 0.1.1) |
-| Fecha | 2026-11-27 |
+| Versión | 0.3.0 |
+| Estado | APROBADA — regularización posterior al código (reemplaza a la 0.2.0) |
+| Fecha | 2026-11-29 |
 | Incremento | 024-breathing-sounds |
 | Constitución | 2.0.0 |
 | Plataformas | Android y previsualización web |
-| Aprobación | Confirmada explícitamente por el usuario el 2026-11-27, con la alternativa de la decisión 14 (la 0.1.1 fue aprobada el 2026-11-26) |
+| Aprobación | La 0.3.0 se aprueba el 2026-11-29, **después** del commit `1089ba0`, mediante la excepción de `plan.md` §11. La 0.2.0 fue aprobada el 2026-11-27 y la 0.1.1 el 2026-11-26 |
 
 ## 1. Problema y resultado esperado
 
@@ -17,43 +17,47 @@ la vista: un círculo que crece y se achica, un anillo de progreso y el texto de
 fase («Inhala», «Aguanta», «Exhala»). Quien respira con los ojos cerrados, o mira
 hacia otro lado para relajarse, pierde la guía y tiene que contar de memoria.
 
-Este incremento agrega un acompañamiento sonoro opcional, suave y grave, pensado
-para un ambiente de calma y seguridad: un **soplo de aire** que acompaña la
-inhalación y la exhalación, y un **latido con eco, una vez por segundo**, que ayuda
-a contar sin mirar. El sonido refuerza la guía visual; no la reemplaza.
+Este incremento agrega un acompañamiento sonoro opcional y suave: una **campanita**
+que avisa cada cambio de fase, un **soplo de aire** que acompaña la inhalación y la
+exhalación, y un **latido con eco, una vez por segundo**, durante la pausa para
+ayudar a contar sin mirar. El sonido refuerza la guía visual; no la reemplaza.
 
-La primera versión de esta spec (0.1.1) usaba tonos sintetizados que suben y bajan
-y campanillas. Al escucharla, el equipo la descartó por simple, aguda y de aspecto
-mecánico. La 0.2.0 reemplaza ese diseño sonoro; el resto del comportamiento (interruptor,
-cuándo suena, silencio, privacidad) se mantiene.
+La 0.1.1 usaba tonos sintetizados y campanillas, y se descartó por simple, aguda y de
+aspecto mecánico. La 0.2.0 la reemplazó por soplo y latidos en las tres fases, sin
+campanillas. La 0.3.0 describe lo implementado en el commit `1089ba0`: vuelve una
+campanita suave en cada cambio de fase, los latidos quedan solo en la pausa y el
+interruptor con texto pasa a ser un botón de bocina.
 
-Resultado observable: en la pantalla de respiración hay un interruptor «Sonido»,
-encendido de entrada. Con el sonido activado, al tocar «Comenzar» y durante los 4
-ciclos: al inhalar (4 s) se oye un soplo de aire suave que crece y un latido por
-segundo; al aguantar (7 s) se oyen solo los latidos; al exhalar (8 s) el soplo
-arranca y se va apagando, con un latido por segundo. No suenan campanillas ni
-marcadores. Con el sonido apagado la herramienta funciona exactamente como hoy.
+Resultado observable: en la esquina superior derecha de la pantalla de respiración hay
+un botón de bocina, encendido de entrada. Con el sonido activado, al tocar «Comenzar»
+y durante los 4 ciclos, cada fase abre con una campanita; después, al inhalar (4 s) se
+oye un soplo de aire que crece; al aguantar (7 s), un latido por segundo; y al exhalar
+(8 s), un soplo que se va apagando. Con el sonido apagado la herramienta funciona
+exactamente como antes del incremento.
 
 ## 2. Alcance propuesto
 
-- Tres sonidos de fase (inhala, aguanta, exhala), cada uno con los latidos de su
-  duración ya incluidos en el mismo archivo. No hay sonidos de inicio, de cambio de
-  ciclo ni de final.
+- Tres sonidos de fase (inhala, aguanta, exhala), cada uno en un solo archivo que
+  empieza con su campanita. No hay sonidos de inicio de sesión, de cambio de ciclo ni
+  de final.
+
 - Un script versionado que genera los archivos de audio sin material de terceros.
-- Interruptor «Sonido» en `BreathingScreen`, encendido por defecto, con preferencia
-  guardada solo en el dispositivo (ya implementado en la versión 0.1.1).
+- Botón de bocina en `BreathingScreen`, encendido por defecto, con preferencia
+  guardada solo en el dispositivo.
+
 - Reproducción sincronizada con la fase que ya calcula `breathMomentAt`.
 - Silencio inmediato al detener, salir de la pantalla, pasar a segundo plano o
   terminar la sesión.
-- Una línea en la pantalla (y un paso en la guía de la herramienta) que explique que
-  el sonido es opcional y cómo suena.
+- Un paso en la guía de la herramienta que explica que el sonido es opcional, cómo
+  suena y dónde se apaga.
+
 - Pruebas de la secuencia de sonidos, de los archivos generados y de la
   preferencia; recorrido en Android.
 
 Fuera de alcance:
 
 - Sonidos del Pomodoro u otras herramientas.
-- Campanillas o cuencos de inicio, de ciclo o de cierre (retirados en la 0.2.0).
+- Campanillas o cuencos propios de inicio de sesión, de ciclo o de cierre.
 - Música de fondo, sonidos de naturaleza, voz guiada o cuenta en voz alta.
 - Vibración como alternativa al audio.
 - Control de volumen propio, elección de sonidos o ajustes de ritmo.
@@ -64,23 +68,20 @@ Fuera de alcance:
 
 ## 3. Requisitos funcionales
 
-### RF-001 — Interruptor de sonido
+### RF-001 — Botón de sonido
 
-Sin cambios respecto a la 0.1.1.
-
-1. La pantalla de respiración muestra un interruptor con la etiqueta de
-   accesibilidad «Sonido de la respiración» y un texto visible que indica su
-   estado («Con sonido» o «Sin sonido»).
-2. El estado inicial es **encendido**: la primera vez que la persona abre la
-   herramienta, el interruptor aparece activado y el sonido se escuchará al tocar
-   «Comenzar». Como el sonido nunca empieza antes de ese toque (RF-002), el valor
-   por defecto no produce sonidos inesperados.
+1. La pantalla de respiración muestra, en la esquina superior derecha, un botón de
+   bocina con rol `switch`, etiqueta de accesibilidad «Sonido de la respiración» y
+   estado `checked`. La bocina se ve con ondas si el sonido está activo y tachada si
+   está apagado. No hay texto visible de estado.
+2. El estado inicial es **encendido**. Como el sonido nunca empieza antes de tocar
+   «Comenzar» (RF-002), el valor por defecto no produce sonidos inesperados.
 3. La elección se guarda en el dispositivo y se recupera al volver a abrir la
-   pantalla o la aplicación. Quien lo apague lo encuentra apagado la próxima vez.
-4. El objetivo táctil mide al menos 44 px.
-5. Cambiar el interruptor durante una sesión surte efecto desde el siguiente
-   sonido programado; no corta ni empieza un sonido a la mitad. Apagarlo silencia lo
-   que esté sonando (RF-006).
+   pantalla o la aplicación.
+4. El objetivo táctil mide al menos 44 × 44 px.
+5. Cambiar el botón durante una sesión surte efecto desde el siguiente sonido
+   programado; no empieza un sonido a la mitad. Apagarlo silencia lo que esté sonando
+   (RF-006).
 
 ### RF-002 — Cuándo suena
 
@@ -98,32 +99,28 @@ tres sonidos, uno al empezar cada fase:
 
 | Momento | Sonido | Forma |
 | --- | --- | --- |
-| Inicio de cada inhalación (0, 19, 38 y 57 s) | Inhalación, 4 s | Soplo de aire suave que entra desde cero, crece con el brillo subiendo poco a poco y se corta con una salida corta; un latido con eco por segundo (4 latidos) |
-| Inicio de cada pausa (4, 23, 42 y 61 s) | Pausa, 7 s | Solo latidos con eco, uno por segundo (7 latidos), sin soplo |
-| Inicio de cada exhalación (11, 30, 49 y 68 s) | Exhalación, 8 s | Soplo de aire que arranca pronto y se va apagando, con el brillo bajando y una cola larga y muy baja; un latido con eco por segundo (8 latidos) |
+| Inicio de cada inhalación (0, 19, 38 y 57 s) | Inhalación, 4 s | Campanita (mi) y soplo de aire que va creciendo |
+| Inicio de cada pausa (4, 23, 42 y 61 s) | Pausa, 7 s | Campanita (sol) y un latido con eco por segundo (7 latidos, desde 0,7 s), sin soplo |
+| Inicio de cada exhalación (11, 30, 49 y 68 s) | Exhalación, 8 s | Campanita (do) y soplo de aire que se va apagando hasta el final |
 
-Carácter (valores de partida, elegidos por escucha el 2026-11-27 sobre las muestras de audición):
+Carácter (valores de partida definidos en el script):
 
-- **Soplo de aire.** Ruido oscurecido (casi sin siseo agudo) que pasa por dos
-  resonancias anchas, como garganta y boca; no es un tono ni una brisa. Liso: sin
-  vaivenes lentos ni crepitación. Brillo medio cercano a 500 Hz. Nivel unos 8 dB por
-  debajo del latido, de modo que el latido sea lo más presente.
-- **Latido.** Golpe grave y redondo: una fundamental que baja de unos 72 Hz a unos
-  52 Hz, con un armónico de igual amplitud para que se oiga en un altavoz pequeño, y
-  dos repeticiones suaves (a unos 0,23 s y 0,47 s, unos 11 dB y 19 dB más bajas) que
-  forman el eco. El primer latido de cada fase suena algo más marcado (inhalación y
-  exhalación, ×1,4; pausa, ×1,2).
-- **Sin sonidos de marcador.** El cambio de ciclo y el fin de la sesión no tienen
-  sonido propio: el cambio de ciclo se oye como una nueva inhalación y el final es
-  la cola de la última exhalación seguida de silencio, junto con «¡Bien hecho!».
+- **Campanita.** Tono suave de cuenco, ataque de 150 ms y cola larga (1,8 s). Las tres
+  notas forman un acorde de do mayor: 329,63 Hz, 392 Hz y 261,63 Hz.
+- **Soplo de aire.** Ruido oscurecido que pasa por dos resonancias anchas; no es un
+  tono ni una brisa.
+- **Latido.** Golpe grave y redondo (fundamental de unos 72 a 52 Hz) con un armónico
+  para que se oiga en un altavoz pequeño y dos repeticiones suaves que forman el eco.
+  Todos los latidos de la pausa tienen la misma intensidad.
+- **Sin otros marcadores.** El cambio de ciclo se oye como una nueva inhalación y el
+  final es la cola de la última exhalación seguida de silencio, junto con «¡Bien
+  hecho!».
 
-Las frecuencias, los niveles y los tiempos son valores de partida; se afinan
-escuchando el resultado (CA-011).
+Las frecuencias, los niveles y los tiempos se afinan escuchando el resultado (CA-011).
 
 **Alternativa decidida de antemano (decisión 14).** Si en un teléfono real el latido
-con fundamental de 72 a 52 Hz no se distingue o no se reproduce, se usa el latido
-de la muestra «04 — latido con eco grave» (fundamental de unos 88 Hz a 62 Hz, mismo
-eco, mismo respiro liso), sin necesidad de volver a aprobar la spec.
+de la pausa no se distingue o no se reproduce, se usa una fundamental de unos 88 a
+62 Hz, sin necesidad de volver a aprobar la spec.
 
 ### RF-004 — Archivos de audio
 
@@ -133,13 +130,15 @@ eco, mismo respiro liso), sin necesidad de volver a aprobar la spec.
 2. Salida en WAV mono de 16 bits a 22 050 Hz, en `assets/sounds/breathing/`, con
    los nombres `inhale`, `hold` y `exhale`. Se retiran `start-chime`, `cycle-chime`
    y `end-chime`.
-3. Los tres sonidos duran exactamente 4, 7 y 8 segundos (tolerancia de 50 ms), y
-   cada latido cae en los segundos enteros 0, 1, 2… de su archivo.
-4. Cada archivo empieza y termina en silencio, con entrada y salida graduales de
-   al menos 50 ms, para evitar chasquidos. Ningún latido queda cortado al final del
-   archivo: el último termina su cola dentro de la duración.
+3. Los tres sonidos duran exactamente 4, 7 y 8 segundos (tolerancia de 50 ms). En
+   `hold` los latidos caen en 0,7 s, 1,7 s… 6,7 s; `inhale` y `exhale` no tienen
+   latidos.
+4. Cada archivo empieza y termina en silencio, sin chasquidos. La campanita entra en
+   150 ms y una salida de 150 ms apaga lo que quede al final, incluida la cola del
+   eco del último latido.
+
 5. El pico de cada archivo no supera −6 dBFS y el nivel es parejo entre archivos
-   dentro de lo que permite su contenido (la pausa solo tiene latidos).
+   dentro de lo que permite su contenido (la pausa no tiene soplo).
 6. Ejecutar el script dos veces produce archivos idénticos (el ruido se genera con
    una semilla fija).
 7. El conjunto no supera 1,5 MB.
@@ -150,8 +149,8 @@ Sin cambios respecto a la 0.1.1.
 
 1. Cada sonido se dispara cuando cambia la fase o el ciclo calculado por
    `breathMomentAt`, no por un temporizador aparte, para que no se desfase del
-   círculo ni del anillo. Los latidos van dentro del archivo, así que no hay un
-   temporizador por segundo que pueda desfasarse.
+   círculo ni del anillo. La campanita y los latidos van dentro del archivo, así que
+   no hay un temporizador por segundo que pueda desfasarse.
 2. El sonido de una fase empieza dentro de los 100 ms posteriores al cambio de
    fase en pantalla.
 3. Una sesión no reproduce el mismo sonido dos veces por el mismo cambio, aunque
@@ -243,17 +242,17 @@ servidor ni se mide qué tan seguido se usa el sonido o la herramienta.
 
 | ID | Resultado observable | Verificación prevista |
 | --- | --- | --- |
-| CA-001 | Existe el interruptor «Sonido», accesible, con estado visible, encendido de inicio y recordado entre aperturas (si se apaga, sigue apagado). | Prueba del almacenamiento y comprobación en pantalla. |
+| CA-001 | Existe el botón de bocina «Sonido de la respiración», accesible, con estado visible en el ícono, de al menos 44 px, encendido de inicio y recordado entre aperturas. | Prueba del almacenamiento y comprobación en pantalla. |
 | CA-002 | Con el sonido apagado no suena nada en toda la sesión. | Prueba de dominio y recorrido Android. |
 | CA-003 | No suena nada al abrir la pantalla, al ver la guía ni antes de «Comenzar». | Recorrido Android y web. |
-| CA-004 | La secuencia de sonidos de una sesión completa es: inhalación en 0, 19, 38 y 57 s; pausa en 4, 23, 42 y 61 s; exhalación en 11, 30, 49 y 68 s; ningún otro sonido (sin campanillas ni marcador de inicio, de ciclo o de final); sin repeticiones. | Prueba de dominio con `node --test`. |
-| CA-005 | Existen solo `inhale`, `hold` y `exhale`, de 4, 7 y 8 s (±50 ms); pico ≤ −6 dBFS; empiezan y terminan en silencio con entrada y salida graduales; tienen un latido en cada segundo entero (4, 7 y 8); pesan ≤ 1,5 MB en total; el script los regenera idénticos. | Prueba que ejecuta el script y analiza los archivos. |
+| CA-004 | La secuencia de sonidos de una sesión completa es: inhalación en 0, 19, 38 y 57 s; pausa en 4, 23, 42 y 61 s; exhalación en 11, 30, 49 y 68 s; ningún otro archivo (sin marcador propio de inicio, de ciclo o de final); sin repeticiones. | Prueba de dominio con `node --test`. |
+| CA-005 | Existen solo `inhale`, `hold` y `exhale`, de 4, 7 y 8 s (±50 ms); pico ≤ −6 dBFS; empiezan y terminan en silencio; cada uno abre con su nota de campanita; `hold` tiene 7 latidos; `inhale` crece y `exhale` se apaga; pesan ≤ 1,5 MB en total; el script los regenera idénticos. | Prueba que ejecuta el script y analiza los archivos; peso total y nivel entre archivos, por medición. |
 | CA-006 | Detener, salir, pasar a segundo plano o terminar silencia en menos de 200 ms y reiniciar no superpone sonidos. | Recorrido Android. |
 | CA-007 | Cada sonido de fase empieza dentro de 100 ms del cambio visible. | Medición en Android; si no es posible medirla con precisión, se anota como limitación. |
 | CA-008 | Si el audio falla, la sesión visual continúa sin errores visibles. | Prueba con un reproductor simulado que falla. |
 | CA-009 | Con movimiento reducido y con lector de pantalla, la fase se sigue anunciando por texto y el sonido no depende del movimiento reducido. | Recorrido Android con ambas opciones. |
 | CA-010 | La preferencia no se envía ni se registra y no hay solicitudes de red por el sonido. | Revisión del código y del recorrido. |
-| CA-011 | La persona responsable escucha el conjunto en un teléfono, con el altavoz y con audífonos, y lo aprueba (suave, sin molestia, sin sonar a máquina ni a estática, latido distinguible, volumen parejo). | Escucha en un teléfono o emulador; resultado anotado en `verification.md`. |
+| CA-011 | La persona responsable escucha el conjunto en un teléfono, con el altavoz y con audífonos, y lo aprueba (suave, sin molestia, sin sonar a máquina ni a estática, campanita y latido distinguibles, volumen parejo). | Escucha en un teléfono o emulador; resultado anotado en `verification.md`. |
 | CA-012 | El Pomodoro, la guía, el resto de Bienestar y las pruebas existentes de la respiración no cambian. | Typecheck, `npm test` y recorrido Android. |
 
 ## 7. Decisiones propuestas y aprobación
@@ -299,6 +298,15 @@ Añadida por el usuario al aprobar (2026-11-27):
     (unos 88 a 62 Hz), en lugar de afinar el armónico. La decisión la toma el equipo
     al escuchar en el teléfono (CA-011) y queda anotada en `verification.md`.
 
+Decisiones de la 0.3.0, registradas el 2026-11-29 a partir del código de `1089ba0`
+(sustituyen a las decisiones 5, 6, 7 y 8 en lo que las contradigan):
+
+15. **Campanita suave en cada cambio de fase**, incluida dentro de cada archivo.
+16. **Latidos solo en la pausa**; la inhalación y la exhalación quedan con campanita y
+    soplo.
+17. **Botón de bocina** en la esquina superior derecha en lugar del interruptor con
+    texto y de la línea «El sonido es opcional.».
+
 Esta versión 0.2.0 fue aprobada explícitamente por el usuario el 2026-11-27. Conforme a
 la constitución y a `AGENTS.md`, el plan se actualiza después de esta aprobación; las
 tareas nuevas, después de aprobar el plan, y el código, después de aprobar las
@@ -330,3 +338,7 @@ ni push.
   Cambia el diseño sonoro (RF-003, RF-004, CA-004, CA-005, CA-011, decisiones 4 a 8):
   soplo de aire y latido con eco más grave por segundo, tres archivos en vez de seis
   y sin campanillas. RF-001, RF-002 y RF-005 a RF-008 no cambian de fondo.
+
+- **0.3.0 — 2026-11-29 (regularización):** documenta el commit `1089ba0`, hecho antes
+  de actualizar los documentos. Cambia §1, §2, RF-001, RF-003, RF-004, CA-001, CA-004,
+  CA-005, CA-011 y las decisiones 15 a 17. Ver la excepción en `plan.md` §11.
