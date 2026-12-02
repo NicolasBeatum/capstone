@@ -15,20 +15,33 @@ import {
   dismissNotification,
   getDismissedNotificationIds,
 } from '../infrastructure/dismissedNotificationsStorage';
-import { supabaseAuthGateway } from '@/features/auth/infrastructure/supabaseAuthGateway';
+import { purgeExpiredAccountData, supabaseAuthGateway } from '@/features/auth/infrastructure/supabaseAuthGateway';
 import { BottomNav } from '@/shared/components/BottomNav';
 import { LiquidBackground, LiquidCard } from '@/shared/components/Glass';
 import { GotaLoader } from '@/shared/components/GotaLoader';
 import { ScalePress } from '@/shared/components/ScalePress';
 import { WeekChart, type WeekDayData } from '@/shared/components/WeekChart';
+import { loadConsents } from '@/shared/consents/application/consentSettings';
+import { consentOwnerGateway } from '@/shared/consents/infrastructure/consentOwnerGateway';
+import { consentRemoteGateway } from '@/shared/consents/infrastructure/consentRemoteGateway';
+import { consentStore } from '@/shared/consents/infrastructure/consentStorage';
 import { Reveal } from '@/shared/motion/Reveal';
 import { TutorialOverlay } from '@/shared/tutorial/components/TutorialOverlay';
 import { useTutorial } from '@/shared/tutorial/infrastructure/useTutorial';
-import { BellIcon, ClipboardIcon, TicketIcon, WindIcon } from '@/shared/components/Icons';
+import { BellIcon, CalendarIcon, ClipboardIcon, TicketIcon } from '@/shared/components/Icons';
 import { usePlanner, type PlannerModel } from '@/shared/planner/application/usePlanner';
 import { projectPlannerDashboard } from '@/shared/planner/application/plannerProjection';
 import { emptySchedule } from '@/shared/planner/domain/schedule';
 import { ACTIVITY_LABELS, type ActivityKind } from '@/shared/planner/application/plannerStore';
+import { ResourceThumb } from '@/features/wellness/components/ResourceThumb';
+import {
+  categoryIconKey,
+  categoryIndex,
+  categoryTone,
+  primaryCategory,
+} from '@/features/wellness/domain/wellnessResource';
+import { useResourceCatalog } from '@/features/wellness/hooks/useResourceCatalog';
+import { FEATURED_SLOT_LABELS, localDateKey, pickFeaturedTools } from '../domain/featuredTools';
 import { greetingName, studentInitials } from '../domain/studentName';
 import {
   fetchStudentDisplayName,
@@ -36,7 +49,7 @@ import {
 } from '../infrastructure/studentProfileRepository';
 import { styles } from './DashboardScreen.styles';
 
-const WEEKDAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const WEEKDAYS =['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const MONTHS = [
   'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
   'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
@@ -95,7 +108,15 @@ function DashboardScreenContent({planner}: {planner: PlannerModel}) {
   // Los botones bajan a su propia fila solo si el saludo ya no cabe a su lado.
   const compactHeader = width < 340 || fontScale > 1.15;
   const now = planner.now;
-  const plannerView = projectPlannerDashboard(planner.snapshot?.document.working ?? emptySchedule(), planner.snapshot?.document.activities ?? [], now);
+  // Mismo catálogo en memoria que Bienestar: el detalle siempre encuentra la herramienta destacada.
+  const resources = useResourceCatalog({ refreshOnFocus: true });
+  const featuredCatalog = resources.result?.status === 'ready' ? resources.result.catalog : null;
+  const featuredDay = localDateKey(now);
+  const featuredTools = useMemo(
+    () => (featuredCatalog ? pickFeaturedTools(featuredCatalog, featuredDay) : []),
+    [featuredCatalog, featuredDay],
+  );
+  const plannerView = projectPlannerDashboard(planner.snapshot?.document.schedule ?? emptySchedule(), planner.snapshot?.document.activities ?? [], now);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState<MenuAnchor | null>(null);
@@ -141,7 +162,12 @@ function DashboardScreenContent({planner}: {planner: PlannerModel}) {
   const isFocused = useIsFocused();
 
   useEffect(() => {
+    // En un teléfono compartido, otra cuenta con sesión también limpia las cuentas vencidas.
+    void purgeExpiredAccountData();
     void getDismissedNotificationIds().then(setDismissedIds);
+    // Al entrar con sesión se concilian los consentimientos con el servidor (RF-007). No bloquea
+    // la pantalla y nunca lanza; si falla, Mi perfil lo vuelve a intentar al abrirse.
+    void loadConsents({ owners: consentOwnerGateway, store: consentStore, remote: consentRemoteGateway });
 
     let active = true;
     // Si la red tarda demasiado se muestra "Hola" para no dejar la vista bloqueada.
@@ -359,7 +385,7 @@ function DashboardScreenContent({planner}: {planner: PlannerModel}) {
         </Reveal>
 
         {/* Clases reales del semestre activo; sin clase en curso ni próxima, la tarjeta no aporta y se oculta. */}
-        {(planner.loading || !plannerView.semester || plannerView.current.length > 0 || plannerView.next || planner.error || planner.syncError) && <Reveal index={2}>
+        {(planner.loading || !plannerView.semester || plannerView.current.length > 0 || plannerView.next || planner.error) && <Reveal index={2}>
           <View style={styles.classCard}>
             {planner.loading ? <GotaLoader text="Cargando tu horario…" /> : <>
               <View style={styles.classTopRow}><View style={styles.classBadge}><Text style={styles.classBadgeText}>{plannerView.current.length > 1 ? 'Clases que se cruzan' : plannerView.current.length ? 'En clase ahora' : plannerView.emptyLabel}</Text></View></View>
@@ -372,7 +398,6 @@ function DashboardScreenContent({planner}: {planner: PlannerModel}) {
               {plannerView.next && <><Text style={styles.className}>{plannerView.current.length ? `Luego · ${plannerView.next.subject.name}` : plannerView.next.subject.name}</Text><Text style={styles.classMeta}>{[`${plannerView.next.block.startsAt}–${plannerView.next.block.endsAt}`, plannerView.next.block.room, plannerView.next.block.teacher].filter(Boolean).join(' · ')}</Text></>}
               {!plannerView.current.length && !plannerView.next && <Text style={styles.classMeta}>{plannerView.semester ? `Horario activo: ${plannerView.semester.name}` : 'Agrega tus semestres, ramos y bloques para verlos aquí.'}</Text>}
               {planner.error && <Text style={styles.classMeta}>{planner.error}</Text>}
-              {planner.syncError && <Text style={styles.classMeta}>{planner.syncError}</Text>}
               <View style={styles.classBottomRow}><ScalePress style={{ minHeight: 44, justifyContent: 'center' }} accessibilityRole="button" accessibilityLabel="Ver mi horario" onPress={() => router.push(plannerView.semester ? { pathname: '/agenda', params: { date: plannerView.date } } : '/schedule')}><Text style={styles.classLink}>{plannerView.semester ? 'Ver día' : 'Configurar horario'}</Text></ScalePress></View>
             </>}
           </View>
@@ -385,7 +410,15 @@ function DashboardScreenContent({planner}: {planner: PlannerModel}) {
             <ScalePress style={{ minHeight: 44, justifyContent: 'center' }} onPress={() => router.push('/pendientes')} accessibilityRole="button" accessibilityLabel="Ver todas mis actividades"><Text style={styles.sectionLink}>Ver todo</Text></ScalePress>
           </View>
           <LiquidCard style={styles.upcomingCard}>
-            {!plannerView.upcoming.length && <Text style={styles.upcomingEmpty}>{planner.loading ? 'Cargando actividades…' : 'Sin pruebas, tareas ni actividades en los próximos días.'}</Text>}
+            {!plannerView.upcoming.length && (
+              <View style={styles.upcomingEmptyRow}>
+                <View style={styles.upcomingEmptyIcon}><CalendarIcon size={20} color="#a4691a" /></View>
+                <View style={styles.upcomingEmptyText}>
+                  <Text style={styles.upcomingEmptyTitle}>{planner.loading ? 'Cargando actividades…' : 'Todo al día'}</Text>
+                  {!planner.loading && <Text style={styles.upcomingEmptyDesc}>No tienes pruebas ni tareas para los próximos días.</Text>}
+                </View>
+              </View>
+            )}
             {groupByDate(plannerView.upcoming).map((group, groupIndex) => {
               const first = group.items[0];
               return (
@@ -422,20 +455,59 @@ function DashboardScreenContent({planner}: {planner: PlannerModel}) {
         {/* ── Para ti hoy ── */}
         <Reveal index={4}>
           <Text style={[styles.sectionTitle, styles.forYouTitle]}>Para ti hoy</Text>
-          <ScalePress
-            style={styles.forYouTile}
-            onPress={() => router.push('/wellness')}
-            accessibilityRole="button"
-            accessibilityLabel="Respira 3 minutos"
-          >
-            <View style={styles.forYouIcon}>
-              <WindIcon size={24} color="#6b5aa8" />
-            </View>
-            <View style={styles.forYouText}>
-              <Text style={styles.forYouTitleText}>Respira 3 min</Text>
-              <Text style={styles.forYouDesc}>Un momento para pausar y respirar</Text>
-            </View>
-          </ScalePress>
+          {featuredCatalog === null ? (
+            <ScalePress
+              style={styles.featuredCard}
+              onPress={() => router.push('/wellness')}
+              accessibilityRole="button"
+              accessibilityLabel="Ver herramientas de Bienestar"
+            >
+              {resources.loading ? (
+                <GotaLoader size="sm" text="Cargando herramientas…" />
+              ) : (
+                <View style={styles.featuredText}>
+                  <Text style={styles.featuredTitle}>Herramientas de Bienestar</Text>
+                  <Text style={styles.featuredDesc}>Toca para ver los recursos disponibles.</Text>
+                </View>
+              )}
+            </ScalePress>
+          ) : (
+            featuredTools.map(({ slot, resource }) => {
+              const label = FEATURED_SLOT_LABELS[slot];
+              const category = primaryCategory(featuredCatalog, resource);
+              return (
+                <ScalePress
+                  key={slot}
+                  style={styles.featuredCard}
+                  onPress={() => router.push(`/wellness/resources/${resource.id}`)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${label}: ${resource.title}${resource.description ? `. ${resource.description}` : ''}`}
+                >
+                  <ResourceThumb
+                    imageUrl={resources.imageUrl(resource.imagePath)}
+                    tone={categoryTone(categoryIndex(featuredCatalog, category?.id ?? null))}
+                    iconKey={categoryIconKey(category?.name ?? '')}
+                    label={resource.title}
+                    size={72}
+                    radius={18}
+                    style={styles.featuredTile}
+                  />
+                  <View style={styles.featuredText}>
+                    <Text style={styles.featuredLabel}>{label}</Text>
+                    <Text style={styles.featuredTitle} numberOfLines={2}>{resource.title}</Text>
+                    {resource.description ? (
+                      <Text style={styles.featuredDesc} numberOfLines={2}>{resource.description}</Text>
+                    ) : null}
+                  </View>
+                  {category ? (
+                    <View style={styles.featuredCategory}>
+                      <Text style={styles.featuredCategoryText}>{category.name}</Text>
+                    </View>
+                  ) : null}
+                </ScalePress>
+              );
+            })
+          )}
         </Reveal>
 
         <Reveal index={5}>

@@ -38,6 +38,8 @@ export const styles = StyleSheet.create({
   eventsTitle: { fontFamily: font.extraBold, fontSize: 17, color: navy },
   eventsDesc: { fontFamily: font.regular, fontSize: 13, color: navy, marginTop: 4 },
   eventsArrow: { fontSize: 24, color: navy },
+  pomodoroCard: { backgroundColor: '#f6e3b4' },
+  breathingCard: { backgroundColor: '#d6eadf' },
 
   /* ── Tarjeta principal del test ── */
   heroCard: {
@@ -95,37 +97,6 @@ export const styles = StyleSheet.create({
     color: navy,
     fontFamily: font.extraBold,
     marginBottom: 14,
-  },
-
-  /* ── Herramientas rápidas (grilla 2x2) ── */
-  toolsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    rowGap: 14,
-    marginBottom: 28,
-  },
-  toolTile: {
-    width: '48%',
-    minHeight: 136,
-    borderRadius: 24,
-    padding: 18,
-  },
-  toolBreathe: { backgroundColor: '#e8e2f4' },
-  toolStudy: { backgroundColor: '#fbe7d4' },
-  toolJournal: { backgroundColor: '#dcefe4' },
-  toolStretch: { backgroundColor: '#e1e7f8' },
-  toolTitle: {
-    fontSize: 16,
-    color: navy,
-    fontFamily: font.extraBold,
-    marginTop: 14,
-  },
-  toolDesc: {
-    fontSize: 12,
-    lineHeight: 17,
-    marginTop: 4,
-    fontFamily: font.semiBold,
   },
 
   /* ── Ayuda ── */

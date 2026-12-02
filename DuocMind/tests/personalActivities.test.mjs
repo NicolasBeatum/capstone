@@ -10,7 +10,11 @@ import {
   personalActivityState,
 } from '../src/shared/planner/domain/personalActivityTime.ts';
 import {
+  changeTimePart,
+} from '../src/shared/planner/domain/personalActivityTime.ts';
+import {
   savePersonalActivity,
+  setActivityDone,
   transferActivities,
 } from '../src/shared/planner/application/personalActivities.ts';
 import { putSemester } from '../src/shared/planner/domain/schedule.ts';
@@ -28,7 +32,7 @@ const activity = {
 };
 function setup() {
   const d = emptyPlanner();
-  d.working = putSemester(d.working, { id: id(2), name: 'Semestre', startsOn: null, endsOn: null });
+  d.schedule = putSemester(d.schedule, { id: id(2), name: 'Semestre', startsOn: null, endsOn: null });
   return savePersonalActivity(d, activity);
 }
 const transfer = (mode) => ({
@@ -101,4 +105,49 @@ test('datos anteriores conservan una hora sin reescritura, incluso al cruzar med
   assert.equal(personalActivityEnd(old.time), '00:30');
   assert.equal(personalActivityState(old, new Date('2026-10-20T03:29:00Z')), 'in-progress');
   assert.equal(personalActivityState(old, new Date('2026-10-20T03:30:00Z')), 'ended');
+});
+test('la hora se edita por partes con cualquier minuto y rechaza valores inválidos', () => {
+  assert.equal(changeTimePart('09:07', 'hour', '14'), '14:07');
+  assert.equal(changeTimePart('09:07', 'hour', '0'), '00:07');
+  assert.equal(changeTimePart('09:07', 'minute', '37'), '09:37');
+  assert.equal(changeTimePart('09:07', 'minute', '5'), '09:05');
+  for (const [part, text] of [['hour', '24'], ['minute', '60'], ['hour', ''], ['minute', 'a']]) {
+    assert.equal(changeTimePart('09:07', part, text), null);
+  }
+});
+const DONE = '2026-11-14T18:00:00.000Z';
+test('marcar y desmarcar cambia doneAt, sube la versión y rechaza versiones viejas', () => {
+  const doc = setup(), done = setActivityDone(doc, id(1), 1, DONE);
+  assert.equal(done.activities[0].doneAt, DONE);
+  assert.equal(done.activities[0].version, 2);
+  assert.throws(() => setActivityDone(done, id(1), 1, null), /cambió/);
+  assert.throws(() => setActivityDone(doc, id(1), 1, 'hoy'));
+  const back = setActivityDone(done, id(1), 2, null);
+  assert.equal('doneAt' in back.activities[0], false);
+  assert.equal(back.activities[0].version, 3);
+});
+test('editar desde el formulario conserva el estado e ignora el doneAt recibido', () => {
+  const done = setActivityDone(setup(), id(1), 1, DONE);
+  const edited = savePersonalActivity(done, { ...activity, version: 2, title: 'Otra' });
+  assert.equal(edited.activities[0].doneAt, DONE);
+  assert.equal(edited.activities[0].title, 'Otra');
+  const forged = savePersonalActivity(edited, {
+    ...activity,
+    version: 3,
+    doneAt: '2020-01-01T00:00:00.000Z',
+  });
+  assert.equal(forged.activities[0].doneAt, DONE);
+  const fresh = savePersonalActivity(emptyPlanner(), { ...activity, doneAt: DONE });
+  assert.equal('doneAt' in fresh.activities[0], false);
+});
+test('copiar deja pendiente la copia; mover conserva el estado', () => {
+  const done = setActivityDone(setup(), id(1), 1, DONE);
+  const source = (mode) => ({
+    ...transfer(mode),
+    sources: [{ ...transfer(mode).sources[0], version: 2 }],
+  });
+  const copied = transferActivities(done, source('copy'));
+  assert.equal(copied.activities[0].doneAt, DONE);
+  assert.equal('doneAt' in copied.activities[1], false);
+  assert.equal(transferActivities(done, source('move')).activities[0].doneAt, DONE);
 });

@@ -1086,101 +1086,9 @@ summary {
     font-size: 1.15rem;
   }
 }
-.tip-steps {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.audience-choices {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: .8rem;
-}
-.audience-choice {
-  flex-direction: row;
-  align-items: flex-start;
-  gap: .75rem;
-  padding: 1rem;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface-strong);
-  cursor: pointer;
-}
-.audience-choice.chosen {
-  border-color: var(--navy);
-  background: var(--yellow-light);
-}
-.audience-choice input {
-  margin-top: .3rem;
-}
-.audience-choice strong,
-.audience-choice span > span {
-  display: block;
-}
-.audience-choice span > span {
-  font-size: .875rem;
-  font-weight: 400;
-  color: var(--text-secondary);
-  margin-top: .5rem;
-}
-.mood-choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .5rem 1.25rem;
-}
-.tip-result-picker {
-  margin: 1.5rem 0;
-}
-.tip-rule-list {
-  list-style: none;
-  padding: 0;
-}
-.tip-rule-list li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: .65rem 0;
-  border-bottom: 1px solid var(--border);
-}
-.tip-rule-list li:last-child {
-  border-bottom: 0;
-}
-.tip-rule-list button {
-  flex-shrink: 0;
-}
-.tip-content-preview {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.tip-summary {
-  margin-top: 1rem;
-}
-.saved-tip-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
-  gap: 1rem;
-}
-.saved-tip-grid .card {
-  margin: 0;
-}
-.saved-tip-grid h3 {
-  font-size: 1.1rem;
-}
-@media (max-width: 600px) {
-  .tip-steps {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .audience-choices {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .tip-rule-list li {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: .5rem;
-  }
-}
 .overview-metrics {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
   margin: 1.5rem 0;
 }
@@ -1263,14 +1171,6 @@ summary {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.tip-rule-list li > span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.saved-tip-grid h3,
-.saved-tip-grid p {
-  overflow-wrap: anywhere;
-}
 .back-link {
   display: inline-block;
   font-size: .8125rem;
@@ -1281,7 +1181,7 @@ summary {
   text-decoration: underline;
 }
 
-/* Keep actions available while reading a long tip, including on narrow screens. */
+/* Mantiene las acciones disponibles al leer contenido largo, también en pantallas angostas. */
 .editor-dialog .editor-footer {
   position: sticky;
   bottom: 0;
@@ -1294,17 +1194,6 @@ summary {
   outline: none;
 }
 @media (max-width: 600px) {
-  .editor-dialog .tip-steps {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: .4rem;
-  }
-  .editor-dialog .tip-steps .editor-step {
-    flex-direction: column;
-    justify-content: center;
-    text-align: center;
-    font-size: .75rem;
-    padding: .6rem .3rem;
-  }
   .editor-dialog .editor-footer {
     gap: .5rem;
   }
@@ -1312,4 +1201,504 @@ summary {
     padding-inline: .75rem;
     font-size: .8rem;
   }
+}
+
+/* «Ver como tabla»: alternativa accesible de los gráficos. */
+.chart-table {
+  margin-top: .75rem;
+  font-size: .8125rem;
+}
+.chart-table summary {
+  cursor: pointer;
+  color: var(--navy);
+  font-weight: 600;
+}
+.chart-table .table-scroll {
+  margin-top: .5rem;
+}
+
+/* Dashboard de bienestar (spec 023). Paletas validadas con validate_palette.js:
+   ánimo divergente rojo ↔ gris ↔ azul, 3 ranuras categóricas para motivos y rampa
+   ordinal naranja para el estrés. Lo que no reúne 5 estudiantes va rayado. */
+:root {
+  --mood-1: #b8322f;
+  --mood-2: #e8807a;
+  --mood-3: #cfcdc6;
+  --mood-4: #6da7ec;
+  --mood-5: #256abf;
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --stress-1: #ee9a73;
+  --stress-2: #d9622e;
+  --stress-3: #9c3a14;
+  --seq-0: #f3f7fd;
+  --seq-1: #cde2fb;
+  --seq-2: #9ec5f4;
+  --seq-3: #5598e7;
+  --seq-4: #256abf;
+  --wb-grid: #e8ecf1;
+  --wb-axis: #c3cad5;
+  --wb-hatch-bg: #f3f5f8;
+  --wb-hatch-line: #d7dde6;
+  --good: #006300;
+  --bad: #a6323c;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.chart-defs {
+  position: absolute;
+}
+.kpi h2 {
+  font-size: .8rem;
+  color: var(--text-secondary);
+  margin: 0;
+}
+.kpi-value {
+  font-size: 1.75rem;
+  font-weight: 800;
+  margin: .25rem 0 0;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.01em;
+  line-height: 1.2;
+}
+.kpi-value small {
+  font-size: .8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-left: .3rem;
+}
+.kpi-missing {
+  font-size: .95rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: .45rem 0;
+}
+.kpi-delta {
+  font-size: .8rem;
+  font-weight: 600;
+  margin: .2rem 0 0;
+}
+.kpi-delta.good { color: var(--good); }
+.kpi-delta.bad { color: var(--bad); }
+.kpi-delta.neutral { color: var(--text-muted); }
+.kpi-hint {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+.chart-card h2 {
+  font-size: .95rem;
+  margin: 0;
+}
+.chart-sub {
+  font-size: .8rem;
+  color: var(--text-muted);
+  margin: .1rem 0 .6rem;
+}
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem .9rem;
+  list-style: none;
+  margin: 0 0 .5rem;
+  padding: 0;
+  font-size: .78rem;
+  color: var(--text-secondary);
+}
+.chart-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+}
+.legend-swatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+}
+.legend-line {
+  width: 16px;
+  height: 2px;
+  border-radius: 2px;
+}
+.legend-hatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: repeating-linear-gradient(45deg, var(--wb-hatch-bg) 0 3px, var(--wb-hatch-line) 3px 5px);
+}
+.chart {
+  position: relative;
+}
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.chart .grid {
+  stroke: var(--wb-grid);
+}
+.chart .baseline {
+  stroke: var(--wb-axis);
+}
+.chart .axis {
+  fill: var(--text-muted);
+  font-size: 11px;
+}
+.chart .label {
+  fill: var(--text-secondary);
+  font-size: 12px;
+}
+.chart .value {
+  fill: var(--navy);
+  font-size: 11px;
+  font-weight: 700;
+}
+.chart .missing-text {
+  fill: var(--text-muted);
+  font-size: 10.5px;
+}
+.chart [tabindex]:focus {
+  outline: none;
+}
+.chart [tabindex]:focus-visible > :first-child,
+.chart [tabindex]:focus-visible.focus-ring {
+  stroke: var(--navy);
+  stroke-width: 2.5;
+}
+.chart .hit {
+  fill: transparent;
+}
+.chart-tip {
+  position: absolute;
+  z-index: 3;
+  transform: translate(12px, -50%);
+  pointer-events: none;
+  display: grid;
+  gap: .1rem;
+  min-width: 140px;
+  max-width: 240px;
+  padding: .45rem .6rem;
+  border-radius: 7px;
+  background: var(--navy);
+  color: white;
+  font-size: .75rem;
+  box-shadow: 0 4px 14px #0003;
+}
+.chart-tip.left {
+  transform: translate(calc(-100% - 12px), -50%);
+}
+.chart-tip strong {
+  font-size: .8rem;
+}
+.wellbeing {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.wb-privacy {
+  border: 1px dashed #c8d0dc;
+  border-radius: 10px;
+  background: #f7f9fc;
+  padding: .65rem .9rem;
+  font-size: .82rem;
+  color: var(--text-secondary);
+}
+.wb-privacy p {
+  margin: 0;
+}
+.wb-privacy strong {
+  color: var(--navy);
+}
+.wb-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem;
+}
+.wb-segmented {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: white;
+  padding: 3px;
+}
+.wb-segmented button {
+  min-height: 36px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  padding: .4rem .8rem;
+}
+.wb-segmented button:hover:not(:disabled) {
+  background: #f1f4f8;
+}
+.wb-segmented button.on,
+.wb-segmented button.on:hover:not(:disabled) {
+  background: var(--navy);
+  color: white;
+}
+.wb-career select {
+  min-height: 44px;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: white;
+  color: var(--navy);
+  padding: .45rem .7rem;
+}
+.wb-range {
+  font-size: .8rem;
+  color: var(--text-muted);
+}
+.wb-tabs {
+  display: flex;
+  gap: .25rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+}
+.wb-tabs a {
+  padding: .65rem .9rem;
+  border-bottom: 2px solid transparent;
+  color: var(--text-muted);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.wb-tabs a:hover {
+  color: var(--navy);
+}
+.wb-tabs a.active {
+  border-bottom-color: var(--yellow-dark);
+  color: var(--navy);
+}
+.wb-loading {
+  color: var(--text-muted);
+}
+.wb-empty h2 {
+  margin: 0 0 .3rem;
+  font-size: 1rem;
+}
+.wb-empty p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+.wb-grid {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.wb-kpis {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+.wb-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.wb-two > .wide {
+  grid-column: 1 / -1;
+}
+.wb-tab {
+  display: grid;
+  gap: 1rem;
+}
+@media (max-width: 980px) {
+  .wb-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.wb-top {
+  list-style: none;
+  margin: 0 0 .5rem;
+  padding: 0;
+}
+.wb-top li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .6rem;
+  padding: .55rem 0;
+  border-top: 1px solid var(--wb-grid);
+}
+.wb-top li:first-child {
+  border-top: 0;
+}
+.wb-top strong {
+  font-variant-numeric: tabular-nums;
+}
+.wb-rank {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--yellow-light);
+  color: var(--yellow-dark);
+  font-size: .75rem;
+  font-weight: 800;
+}
+.wellbeing .card {
+  margin: 0;
+  padding: 1.1rem 1.25rem;
+}
+.wellbeing .wb-privacy p,
+.wellbeing .chart-sub {
+  max-width: none;
+}
+.kpi-note {
+  margin: .15rem 0 0;
+  font-size: .78rem;
+  color: var(--text-muted);
+}
+.wb-narrow {
+  max-width: 600px;
+}
+.wb-card-title {
+  font-size: .95rem;
+  margin: 0;
+}
+.wb-table th,
+.wb-table td {
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+.wb-table .num {
+  text-align: right;
+}
+.wb-muted {
+  color: var(--text-muted);
+  font-size: .8rem;
+}
+.wb-mood {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  white-space: nowrap;
+}
+.wb-mood-track {
+  position: relative;
+  width: 90px;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, transparent calc(50% - .5px), var(--wb-axis) calc(50% - .5px) calc(50% + .5px), transparent calc(50% + .5px)), #f1f4f8;
+}
+.wb-mood-bar {
+  position: absolute;
+  top: 0;
+  height: 8px;
+  border-radius: 4px;
+}
+.wb-pill {
+  display: inline-flex;
+  padding: .1rem .55rem;
+  border-radius: 999px;
+  background: #f1f4f8;
+  color: var(--text-secondary);
+  font-size: .78rem;
+}
+.wb-funnel {
+  list-style: none;
+  margin: .5rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: .8rem;
+}
+.wb-funnel li {
+  display: grid;
+  grid-template-columns: minmax(120px, 190px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .7rem;
+  font-size: .85rem;
+}
+.wb-funnel-track {
+  height: 22px;
+}
+.wb-funnel-bar,
+.wb-funnel-missing {
+  display: block;
+  height: 22px;
+  border-radius: 0 4px 4px 0;
+}
+.wb-funnel-bar.step-0 { background: var(--seq-2); }
+.wb-funnel-bar.step-1 { background: var(--seq-3); }
+.wb-funnel-bar.step-2 { background: var(--seq-4); }
+.wb-funnel-missing {
+  width: 100%;
+  background: repeating-linear-gradient(45deg, var(--wb-hatch-bg) 0 3px, var(--wb-hatch-line) 3px 5px);
+}
+.wb-funnel strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .wb-funnel li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .wb-funnel-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* Botón «i» de cada gráfico (spec 023, 0.4.0). */
+.chart-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+}
+/* La explicación se ancla al encabezado de la tarjeta, no al botón, para no salirse en pantallas
+   angostas. */
+.info {
+  display: inline-flex;
+}
+.info .info-button {
+  flex: none;
+  inline-size: 1.625rem;
+  block-size: 1.625rem;
+  min-height: 0;
+  border-radius: 50%;
+  border: 1px solid var(--wb-axis);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font: italic 600 .8rem/1 Georgia, "Times New Roman", serif;
+  padding: 0;
+}
+.info .info-button:hover:not(:disabled),
+.info .info-button[aria-expanded="true"] {
+  background: var(--surface);
+  border-color: var(--navy);
+  color: var(--navy);
+}
+.info-button:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 2px;
+}
+.info-popover {
+  position: absolute;
+  z-index: 20;
+  inset-block-start: calc(100% + .45rem);
+  inset-inline-start: 0;
+  inline-size: min(24rem, 100%);
+  padding: .75rem .85rem;
+  border-radius: 8px;
+  background: var(--navy);
+  color: #fff;
+  box-shadow: 0 6px 18px #182a4433;
+  font-size: .8rem;
+  line-height: 1.45;
+  display: grid;
+  gap: .4rem;
+}
+.info-popover[hidden] {
+  display: none;
+}
+.info-row strong {
+  color: var(--yellow);
+  font-weight: 600;
 }

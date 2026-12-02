@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useId, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   PanResponder,
@@ -22,6 +22,8 @@ import {
 interface MoodSliderProps {
   value: number;
   onChange: (value: number) => void;
+  /** Se llama cuando la persona deja la barra en un estado: al soltar o con un paso de teclado o lector. */
+  onCommit?: (value: number) => void;
 }
 
 const THUMB = 34;
@@ -31,7 +33,7 @@ const TRACK_HEIGHT = 12;
  * Barra de "Muy mal" a "Muy bien". Se arrastra con el dedo o el mouse, o se toca un punto;
  * al soltar se acomoda en el estado más cercano.
  */
-export function MoodSlider({ value, onChange }: MoodSliderProps) {
+export function MoodSlider({ value, onChange, onCommit }: MoodSliderProps) {
   const trackRef = useRef<View>(null);
   const track = useRef({ left: 0, width: 0 });
   const [width, setWidth] = useState(0);
@@ -39,19 +41,29 @@ export function MoodSlider({ value, onChange }: MoodSliderProps) {
   valueRef.current = value;
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
+  const onCommitRef = useRef(onCommit);
+  onCommitRef.current = onCommit;
   const thumbScale = useRef(new Animated.Value(1)).current;
+  // Id único del degradado: con dos barras montadas (p. ej. al tocar + otra vez), un id
+  // repetido hacía que en web la barra visible usara el degradado de la oculta y quedara sin color.
+  const gradientId = `moodTrack-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const snap = useRef(new Animated.Value(0)).current;
 
   const measure = () => {
     trackRef.current?.measureInWindow((left, _top, measuredWidth) => {
-      track.current = { left, width: measuredWidth };
+      // En web la medida puede llegar sin número; se conserva la anterior en vez de contaminar el cálculo.
+      if (Number.isFinite(left) && Number.isFinite(measuredWidth)) {
+        track.current = { left, width: measuredWidth };
+      }
     });
   };
 
   const valueAt = (event: GestureResponderEvent) => {
     const { left, width: trackWidth } = track.current;
     const usable = Math.max(1, trackWidth - THUMB);
-    return clampMoodValue(((event.nativeEvent.pageX - left - THUMB / 2) / usable) * MOOD_MAX);
+    const raw = ((event.nativeEvent.pageX - left - THUMB / 2) / usable) * MOOD_MAX;
+    // Si el gesto no trae posición válida, la barra se queda donde estaba.
+    return Number.isFinite(raw) ? clampMoodValue(raw) : clampMoodValue(valueRef.current);
   };
 
   const responder = useMemo(
@@ -93,21 +105,26 @@ export function MoodSlider({ value, onChange }: MoodSliderProps) {
           }).start(() => {
             snap.removeListener(listener);
             onChangeRef.current(to);
+            onCommitRef.current?.(to);
           });
         },
       }),
     [snap, thumbScale],
   );
 
-  const step = (delta: number) => onChange(clampMoodValue(Math.round(value) + delta));
+  const commit = (next: number) => {
+    onChange(next);
+    onCommit?.(next);
+  };
+  const step = (delta: number) => commit(clampMoodValue(Math.round(value) + delta));
   const thumbLeft = (clampMoodValue(value) / MOOD_MAX) * Math.max(0, width - THUMB);
   const currentMood = moodFromValue(value);
 
   // Teclado en web: las flechas mueven entre los cinco estados.
   const handleKeyDown = (event: { key: string; preventDefault: () => void }) => {
     const deltas: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 };
-    if (event.key === 'Home') onChange(0);
-    else if (event.key === 'End') onChange(MOOD_MAX);
+    if (event.key === 'Home') commit(0);
+    else if (event.key === 'End') commit(MOOD_MAX);
     else if (event.key in deltas) step(deltas[event.key]);
     else return;
     event.preventDefault();
@@ -137,13 +154,13 @@ export function MoodSlider({ value, onChange }: MoodSliderProps) {
         <View style={styles.track} pointerEvents="none">
           <Svg width="100%" height={TRACK_HEIGHT}>
             <Defs>
-              <LinearGradient id="moodTrack" x1="0" y1="0" x2="1" y2="0">
+              <LinearGradient id={gradientId} x1="0" y1="0" x2="1" y2="0">
                 {MOOD_SCALE.map((mood, index) => (
                   <Stop key={mood} offset={index / MOOD_MAX} stopColor={moodColorAt(index / MOOD_MAX)} />
                 ))}
               </LinearGradient>
             </Defs>
-            <Rect width="100%" height={TRACK_HEIGHT} rx={TRACK_HEIGHT / 2} fill="url(#moodTrack)" />
+            <Rect width="100%" height={TRACK_HEIGHT} rx={TRACK_HEIGHT / 2} fill={`url(#${gradientId})`} />
           </Svg>
         </View>
 

@@ -72,6 +72,22 @@ export function BellIcon({ size = 20, color = '#1a2b44' }: IconProps) {
   );
 }
 
+export function GearIcon({ size = 20, color = '#1a2b44' }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Circle cx={12} cy={12} r={3} stroke={color} strokeWidth={STROKE} fill="none" />
+      <Path
+        d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+        stroke={color}
+        strokeWidth={STROKE}
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
 export function CalendarIcon({ size = 20, color = '#1a2b44' }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
@@ -299,6 +315,15 @@ export function LockIcon({ size = 18, color = '#94a3b8' }: IconProps) {
   );
 }
 
+export function PencilIcon({ size = 16, color = '#1a2b44' }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M4.5 19.5 l1 -4.2 L15.8 5 a2 2 0 0 1 2.9 0 l0.3 0.3 a2 2 0 0 1 0 2.9 L8.7 18.5 z" stroke={color} strokeWidth={STROKE} fill="none" strokeLinejoin="round" />
+      <Path d="M14 6.8 l3.2 3.2" stroke={color} strokeWidth={STROKE} fill="none" strokeLinecap="round" />
+    </Svg>
+  );
+}
+
 export function EyeIcon({ size = 18, color = '#94a3b8' }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
@@ -419,6 +444,41 @@ export function ChevronLeftIcon({ size = 20, color = '#1a2b44' }: IconProps) {
   );
 }
 
+export function ChevronRightIcon({ size = 20, color = '#1a2b44' }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M9.5 5.5 L16 12 l-6.5 6.5" stroke={color} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+export function ChevronDownIcon({ size = 20, color = '#1a2b44' }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M5.5 9.5 L12 16 l6.5 -6.5" stroke={color} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+export function DocumentIcon({ size = 20, color = '#1a2b44' }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M7 3.5 h7 l4 4 V19 a1.5 1.5 0 0 1 -1.5 1.5 h-9.5 A1.5 1.5 0 0 1 5.5 19 V5 A1.5 1.5 0 0 1 7 3.5 z" stroke={color} strokeWidth={STROKE} fill="none" strokeLinejoin="round" />
+      <Path d="M14 3.5 V7.5 h4 M8.5 12 h7 M8.5 15.5 h5" stroke={color} strokeWidth={STROKE} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+/* Libro abierto: la carrera en el registro. */
+export function BookIcon({ size = 20, color = '#1a2b44' }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M5.5 4.5 h9.5 a3 3 0 0 1 3 3 V19.5 H8.5 a3 3 0 0 1 -3 -3 z" stroke={color} strokeWidth={STROKE} fill="none" strokeLinejoin="round" />
+      <Path d="M5.5 16.5 a3 3 0 0 1 3 -3 H18" stroke={color} strokeWidth={STROKE} fill="none" strokeLinecap="round" />
+    </Svg>
+  );
+}
+
 /* Entrada de evento: distingue "Eventos" de "Agenda", que usa el calendario. */
 export function TicketIcon({ size = 20, color = '#1a2b44' }: IconProps) {
   return (
@@ -439,6 +499,29 @@ export function CloseIcon({ size = 16, color = '#1a2b44' }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Path d="M6.5 6.5 L17.5 17.5 M17.5 6.5 L6.5 17.5" stroke={color} strokeWidth={2.2} fill="none" strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+/** Bocina: con ondas cuando el sonido está activo, tachada cuando está apagado. */
+export function SpeakerIcon({ size = 22, color = '#1a2b44', muted = false }: IconProps & { muted?: boolean }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M4 9.5 h3.5 L12 5.5 v13 L7.5 14.5 H4 z"
+        stroke={color}
+        strokeWidth={STROKE}
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      {muted ? (
+        <Path d="M16 9.5 l5 5 M21 9.5 l-5 5" stroke={color} strokeWidth={STROKE} strokeLinecap="round" />
+      ) : (
+        <>
+          <Path d="M15.5 9.5 q2 2.5 0 5" stroke={color} strokeWidth={STROKE} strokeLinecap="round" />
+          <Path d="M18.5 7 q4 5 0 10" stroke={color} strokeWidth={STROKE} strokeLinecap="round" />
+        </>
+      )}
     </Svg>
   );
 }

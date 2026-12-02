@@ -1,12 +1,6 @@
-export interface Campus {
-  id: string;
-  name: string;
-}
-
 export interface Career {
   id: string;
   name: string;
-  campusId: string;
 }
 
 export interface SelectOption {
@@ -15,7 +9,6 @@ export interface SelectOption {
 }
 
 export interface AcademicSelection {
-  campusId: string | null;
   careerId: string | null;
   semester: number | null;
 }
@@ -27,7 +20,7 @@ const MAX_NAME = 160;
 export const SEMESTERS: readonly number[] = Array.from({ length: 13 }, (_, index) => index + 1);
 
 function fail(): never {
-  throw new Error('La información de sedes y carreras no es válida.');
+  throw new Error('La información de carreras no es válida.');
 }
 
 function readRows(value: unknown): Record<string, unknown>[] {
@@ -49,17 +42,11 @@ function readName(value: unknown): string {
   return value.trim();
 }
 
-/** Valida en el límite las sedes que llegan del backend. */
-export function parseCampuses(value: unknown): Campus[] {
-  return readRows(value).map((row) => ({ id: readId(row.id_sede), name: readName(row.nombre_sede) }));
-}
-
 /** Valida en el límite las carreras que llegan del backend. */
 export function parseCareers(value: unknown): Career[] {
   return readRows(value).map((row) => ({
     id: readId(row.id_carrera),
     name: readName(row.nombre_carrera),
-    campusId: readId(row.sede_id_sede),
   }));
 }
 
@@ -67,15 +54,9 @@ function byName(a: { name: string }, b: { name: string }): number {
   return a.name.localeCompare(b.name, 'es');
 }
 
-export function campusOptions(campuses: Campus[]): SelectOption[] {
-  return [...campuses].sort(byName).map((campus) => ({ key: campus.id, label: campus.name }));
-}
-
-/** Carreras de la sede elegida; sin sede no hay opciones. */
-export function careerOptions(careers: Career[], campusId: string | null): SelectOption[] {
-  if (!campusId) return [];
-  return careers
-    .filter((career) => career.campusId === campusId)
+/** Carreras ordenadas por nombre. */
+export function careerOptions(careers: Career[]): SelectOption[] {
+  return [...careers]
     .sort(byName)
     .map((career) => ({ key: career.id, label: career.name }));
 }
@@ -86,10 +67,9 @@ export function semesterOptions(): SelectOption[] {
 
 /** Mensaje en español de lo que falta elegir, o null si la selección está completa y es coherente. */
 export function validateAcademicSelection(selection: AcademicSelection, careers: Career[]): string | null {
-  if (!selection.campusId) return 'Elige tu sede para continuar.';
   if (!selection.careerId) return 'Elige tu carrera para continuar.';
   const career = careers.find((item) => item.id === selection.careerId);
-  if (!career || career.campusId !== selection.campusId) return 'Elige una carrera de tu sede.';
+  if (!career) return 'Elige una carrera válida.';
   if (selection.semester === null) return 'Elige tu semestre para continuar.';
   if (!SEMESTERS.includes(selection.semester)) return 'Elige un semestre válido.';
   return null;

@@ -11,55 +11,6 @@ Proyecto de desarrollo: `Duocmind` (`ashgvanzjeaeekpygqgy`). La migración crea 
 - Usa la clave publicable del proyecto. Nunca incluyas una clave `secret` o `service_role` en la app, un archivo `EXPO_PUBLIC_*`, un commit o una petición desde el navegador.
 - Los identificadores son `bigint` autogenerados. Omite la PK en los `POST`; pide `Prefer: return=representation` si necesitas el ID generado.
 
-El horario personal del incremento 013 usa UUID generados por el cliente; sus
-escrituras se realizan exclusivamente mediante RPC, según el contrato siguiente.
-
-## Horario personal por semestre
-
-Migración: `20261018175733_personal_semester_schedule.sql`, verificada y aplicada
-solo en local. Su aplicación cloud requiere autorización separada.
-`personal_schedule`, `schedule_semester`, `schedule_subject` y `schedule_block`
-permiten únicamente lectura propia autenticada mediante RLS. No admiten
-escrituras directas del cliente. El propietario siempre deriva de `auth.uid()`;
-la escritura exige además un perfil `estudiante` propio.
-
-| RPC autenticada | Entrada | Salida |
-| --- | --- | --- |
-| `load_personal_schedule` | `{}` | `{revision, document}`; revisión 0 y horario vacío antes de guardar |
-| `save_personal_schedule` | `{p_expected_revision, p_request_id, p_document}` | `{status:"applied", revision, requestId}` o `{status:"conflict", remote:{revision, document}}` |
-
-`p_request_id` es UUID. Se persiste con el contenido antes de enviar y se reutiliza
-sin cambios tras una respuesta incierta. Repetirlo con el mismo contenido devuelve
-el recibo original; reutilizarlo con otro contenido se rechaza. La revisión global
-se compara bajo bloqueo por propietario y toda la instantánea se guarda en una
-transacción. Un conflicto conserva ambas versiones para resolución explícita.
-
-`document` tiene únicamente estas claves y cada fila exige las claves indicadas:
-
-```ts
-{
-  schema: 1,
-  activeSemesterId: string | null,
-  semesters: [{ id, name, startsOn, endsOn }],
-  subjects: [{ id, semesterId, name, code, section }],
-  blocks: [{ id, subjectId, weekday, startsAt, endsAt, room, teacher }]
-}
-```
-
-IDs UUID, día ISO 1–7, horas `HH:mm`, fechas `AAAA-MM-DD`. Los opcionales se envían
-como `null`: fechas, sigla, sección, sala y docente. Límites: 50 semestres, 1000
-ramos, 10000 bloques y 2 MiB. Nombre de semestre 80 caracteres, ramo/sala 120,
-sigla/sección 40 y docente 160. El semestre activo es obligatorio cuando hay
-semestres y todas las referencias deben pertenecer al documento/cuenta.
-Se rechazan claves desconocidas, intervalos inválidos y duplicados de
-ramo/día/intervalo. No se permite quitar semestres ya sincronizados.
-
-El esquema `schedule_private` no se expone en la Data API; sus ayudantes tienen
-permisos limitados. No existe parámetro de propietario ni se aceptan actividades
-personales en el documento remoto. Las actividades, sus recibos de copia/traslado
-y huellas de recuperación permanecen en el dispositivo. Eliminar Auth borra por
-cascada horarios y recibos remotos.
-
 ## Crear una cuenta
 
 Supabase Auth administra las cuentas en `auth.users`; no se deben crear usuarios insertando filas por SQL. El endpoint de registro email/contraseña está disponible para consumir desde la app:
@@ -191,7 +142,7 @@ La migración posterior `20260928010000_grant_checkin_timestamp.sql` concede a `
 
 La migración `20261009120000_registro_emocional_realtime.sql` agrega `registro_emocional` a la publicación `supabase_realtime`. El dashboard se suscribe por WebSocket solo a eventos `INSERT` filtrados por `estudiante_id_estudiante=eq.<id propio>` para refrescar el gráfico semanal; Realtime entrega cada evento únicamente a quien pasa la política RLS de lectura. La app no escucha `DELETE`, porque esos eventos no admiten filtro. El historial semanal se lee con `GET /rest/v1/registro_emocional` acotado por `fecha_hora` (`gte`/`lt`).
 
-Para borrar la cuenta, la app invoca la Edge Function `delete-account` con el JWT de la sesión. La función usa `service_role` solo en el servidor para llamar `erase_student_personal_data` y eliminar el usuario de Auth. No se habilita `DELETE` global ni se expone ese secreto al cliente. El despliegue se hace por separado con `supabase functions deploy delete-account` después de revisar/aplicar la migración.
+Para borrar la cuenta, la app llama a `POST /rest/v1/rpc/request_deletion` con `{"p_tipo": "cuenta"}` y puede cancelarla con `POST /rest/v1/rpc/cancel_deletion`. pg_cron ejecuta las solicitudes vencidas con `private.run_due_deletions()`, que llama a `erase_student_personal_data` y elimina el usuario de Auth en la base. No hay Edge Function para esto, no se habilita `DELETE` global ni se expone `service_role` al cliente.
 
 Solicitud de derivación tras aceptar el consentimiento en la app:
 
@@ -308,3 +259,25 @@ Orden de actualización: migración de tipos de Hans, migración
 `20261016015100_admin_event_types.sql`, `admin-api` y panel web. Las suites automatizadas se verifican en Supabase local. El 2026-10-16 se aplicó
 la migración y se actualizó admin-api en el proyecto remoto autorizado, con
 verificación de lectura documentada en la evidencia del incremento 012.
+
+### Dashboard emocional agregado — incremento 016 (retirado)
+
+`GET /emotions` fue retirado en el incremento 023 junto con `private.emotion_dashboard`; la
+ruta responde 404. Lo reemplaza el dashboard de bienestar.
+
+### Dashboard de bienestar — incremento 023
+
+`GET /wellbeing/<summary|reasons|stress|careers|participation>?days=7|30|90&careerId=<id>`
+(por defecto 30 días y todas las carreras; cualquier otro valor o parámetro responde 422) y
+`GET /wellbeing/careers-available?days=` para el selector, que solo lista carreras con 5 o más
+participantes. `GET /session` anuncia `students`, `tests`, `events` y `wellbeing`.
+
+Todas las respuestas comparten `{days,from,to,minGroupSize,careerId,sufficient}` y nunca traen
+identificadores ni filas individuales. Las métricas principales son `{value,previous}`, con el
+periodo anterior de igual duración solo si ambos cumplen el mínimo. Solo cuenta lo registrado
+con `analitica_anonima` vigente y después de otorgarlo, y no cuenta lo que tiene solicitud de
+borrado. Todo valor publicado reúne al menos 5 estudiantes distintos (si no, `null`); en las
+distribuciones que suman 100 %, una celda pequeña oculta la fila completa, y los grupos
+pequeños se juntan en «Otras carreras» y «Otros motivos». Una carrera que no cumple el mínimo
+responde `sufficient: false`, no un error. Las respuestas no se registran en logs. Ver la
+[spec 023](../specs/023-admin-wellbeing-dashboard/spec.md).
